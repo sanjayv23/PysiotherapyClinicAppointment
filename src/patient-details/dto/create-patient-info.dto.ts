@@ -20,7 +20,5 @@ export class CreatePatientInfoDto{
     @IsString()
     additional_notes : string
 
-    @IsOptional()
-    files?:string
-
+  
 }

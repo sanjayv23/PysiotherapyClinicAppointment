@@ -21,7 +21,17 @@ export class PatientDetailsService {
   // }
 
   async createPatientDetails(data: CreatePatientInfoDto): Promise<PatientEntity> {
-    const patient = this.patientRepo.create(data); // prepare entity
+    var user = "new_user"
+    if(data.concerns === "others"){
+      user = "new_user"
+    }else{
+     user = "existing_user"
+    }
+    console.log(user)
+    const newData={
+      ...data,user
+    }
+    const patient = this.patientRepo.create(newData); // prepare entity
     return await this.patientRepo.save(patient);   // save to DB
   }
 }

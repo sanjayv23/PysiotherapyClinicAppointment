@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 
 
 @Entity()
@@ -8,6 +8,9 @@ export class PatientEntity{
 
     @Column()
     name:string
+
+    @Column()
+    user:string
 
     @Column({ type: 'bigint' })
     phone_number: number
@@ -21,5 +24,9 @@ export class PatientEntity{
     @Column()
     additional_notes: string
 
+    @CreateDateColumn()
+    createdAt:Date;
 
+    @UpdateDateColumn()
+    updatedAt:Date
 }

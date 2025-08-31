@@ -28,9 +28,18 @@ export class PatientDetailsController {
   //   return this.data.findOne(id);
   // }
   @Post()
-  // @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file'))
+
   create(
     @Body() createPatientInfoDto: CreatePatientInfoDto,
+    // @UploadedFile(
+    //   new ParseFilePipe({
+    //     validators:[
+    //       new MaxFileSizeValidator({maxSize:4000000000000}),
+    //       new FileTypeValidator({fileType:'image/jpeg'})
+    //     ]
+    //   })
+    // )file:Express.Multer.File
     
   ) {
     return this.data.createPatientDetails(createPatientInfoDto);
