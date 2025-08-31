@@ -1,4 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import {
+	Entity,
+	PrimaryGeneratedColumn,
+	Column,
+	CreateDateColumn,
+	UpdateDateColumn,
+} from 'typeorm';
 import {
 	IsEmail,
 	IsNotEmpty,
@@ -33,6 +39,12 @@ export class User {
 
 	@Column({ type: 'enum', enum: Role, default: Role.USER })
 	role: Role;
+
+	@CreateDateColumn()
+	createdAt: Date;
+
+	@UpdateDateColumn()
+	updatedAt: Date;
 
 	constructor(partial: Partial<User>) {
 		Object.assign(this, partial);
