@@ -1,37 +1,130 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+	BadRequestException,
+	HttpException,
+	HttpStatus,
+	Injectable,
+	InternalServerErrorException,
+	NotFoundException,
+} from '@nestjs/common';
 import type { CreatePatientInfoDto } from './dto/create-patient-info.dto';
 import { handleUpload } from 'src/config/cloudinary.config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { PatientEntity } from 'src/entities/patient-data.entity';
-import type { Repository } from 'typeorm';
+import { PatientEntity } from 'src/patient-details/entities/patient-data.entity';
+import { Between, type Repository } from 'typeorm';
 
 @Injectable()
 export class PatientDetailsService {
-  constructor(
-    @InjectRepository(PatientEntity)
-    private patientRepo: Repository<PatientEntity>,
-  ) {
-    console.log('✅ Patient Repo injected:', !!this.patientRepo);
-  }
+	constructor(
+		@InjectRepository(PatientEntity)
+		private patientRepo: Repository<PatientEntity>,
+	) {
+		console.log('✅ Patient Repo injected:', !!this.patientRepo);
+	}
 
-  // findOne(id: number) {
-  //   const checkPatient = this.patientRepo.find((patient) => patient.id === id);
-  //   if (!checkPatient) throw new NotFoundException('patient not found');
-  //   return checkPatient;
-  // }
+	async findAll() {
+		try {
+			const patients = await this.patientRepo.find();
+			return patients;
+		} catch (error) {
+			throw new HttpException(
+				'Internal server down',
+				HttpStatus.INTERNAL_SERVER_ERROR,
+			);
+		}
+	}
 
-  async createPatientDetails(data: CreatePatientInfoDto): Promise<PatientEntity> {
-    var user = "new_user"
-    if(data.concerns === "others"){
-      user = "new_user"
-    }else{
-     user = "existing_user"
-    }
-    console.log(user)
-    const newData={
-      ...data,user
-    }
-    const patient = this.patientRepo.create(newData); // prepare entity
-    return await this.patientRepo.save(patient);   // save to DB
-  }
+	async createPatientDetails(
+		data: CreatePatientInfoDto,
+	): Promise<PatientEntity> {
+		try {
+			var user = 'new_user';
+			if (data.concerns === 'others') {
+				user = 'new_user';
+			} else {
+				user = 'existing_user';
+			}
+			const newData = {
+				...data,
+				user,
+			};
+			const patient = this.patientRepo.create(newData); // prepare entity
+	
+			return await this.patientRepo.save(patient); // save to DB
+		} catch (error) {
+			throw new HttpException(
+				'Patient not Found',
+				HttpStatus.INTERNAL_SERVER_ERROR,
+			);
+		}
+	}
+
+	async findOne(id: string) {
+		const patient = await this.patientRepo.findOneBy({ id });
+		if (!patient) {
+			throw new HttpException('Patient not Found', HttpStatus.NOT_FOUND);
+		}
+		return patient;
+	}
+	async findOneAndUpdate(id: string, updatePatientInfo) {
+		const patient = await this.patientRepo.findOne({ where: { id } });
+
+		if (!patient) {
+			throw new Error(`Patient with id ${id} not found`);
+		}
+		if (updatePatientInfo.concerns === 'others') {
+			return { message: 'you have to delete this appointment and book again' };
+		}
+		// Merge updates
+		Object.assign(patient, updatePatientInfo);
+
+		// Persist
+		await this.patientRepo.save(patient);
+
+		// Reload updated entity
+		const updatedPatient = await this.patientRepo.findOne({ where: { id } });
+
+		return { message: 'Patient details updated', updatedPatient };
+	}
+	async delete(id: string){
+		try {
+			const patientToDelete = await this.patientRepo.delete(id);
+			console.log(patientToDelete);
+			if (patientToDelete.affected === 0) {
+				throw new HttpException('Patient not found', HttpStatus.NOT_FOUND);
+			}
+			return { message: `patient id ${id} was deleted` };
+		} catch (error) {
+			if (error instanceof HttpException) {
+				throw error;
+			}
+			throw new HttpException(
+				'Error fetching Patient',
+				HttpStatus.INTERNAL_SERVER_ERROR,
+			);
+		}
+	}
+
+	async getBookingByDate(date: string) {
+		try {
+			if (!date) {
+				throw new BadRequestException('Date parameter is required');
+			}
+			const today = new Date(date);
+			if (isNaN(today.getTime())) {
+				throw new BadRequestException('Invalid Date Formate, use "YYYY-MM-DD');
+			}
+			today.setHours(0, 0, 0, 0);
+
+			const tomorrow = new Date(date);
+			tomorrow.setHours(23, 59, 59, 999);
+
+			return this.patientRepo.find({
+				where: { createdAt: Between(today, tomorrow) },
+			});
+		} catch (error) {
+			throw new InternalServerErrorException(
+				error.message || 'Failed to fetch bookings',
+			);
+		}
+	}
 }

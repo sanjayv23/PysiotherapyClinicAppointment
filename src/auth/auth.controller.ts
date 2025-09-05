@@ -15,12 +15,15 @@ export class AuthController {
 
 	@Post('admin/request-otp')
 	async requestAdminOtp(@Body() dto: RequestAdminOtpDto) {
-		const ok = await this.authService.requestEmailOtp(dto.email);
+	
+			const ok = await this.authService.requestEmailOtp(dto.email);
+		
 		if (!ok) {
 			this.logger.error(`Unauthorized OTP request for email: ${dto.email}`);
 			throw new UnauthorizedException('Email is not an admin/superadmin');
 		}
 		return { message: 'OTP sent' };
+		
 	}
 
 	@Post('admin/verify-otp')
@@ -29,6 +32,7 @@ export class AuthController {
 		if (!valid.data) {
 			throw new UnauthorizedException(valid.message);
 		}
-		return { message: valid.message };
+		const token = await this.authService.generateTokenForPatient(dto)
+		return { message: valid.message , token: token};
 	}
 }

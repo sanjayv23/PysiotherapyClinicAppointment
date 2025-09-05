@@ -1,11 +1,11 @@
-import { IsEmail, IsInt, IsOptional, IsString, Min, MinLength } from "class-validator";
+import { IsDefined, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Min, MinLength, ValidateIf } from "class-validator";
 
 export class CreatePatientInfoDto{
+
     @IsString()
     @MinLength(3)
     name : string
 
-    @IsOptional()
     @IsInt()
     phone_number : number
 
@@ -20,5 +20,8 @@ export class CreatePatientInfoDto{
     @IsString()
     additional_notes : string
 
-  
+    @ValidateIf((obj)=>obj.concerns === 'others')
+    @IsDefined({ message: 'File must be provided when concerns is "oth"'})
+    @IsNotEmpty({message:"you are choosen 'others' so you have to submit the file"})
+    file:any
 }

@@ -3,8 +3,8 @@ import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateCol
 
 @Entity()
 export class PatientEntity{
-    @PrimaryGeneratedColumn()
-    id:number
+    @PrimaryGeneratedColumn('uuid')
+    id:string
 
     @Column()
     name:string
@@ -29,4 +29,10 @@ export class PatientEntity{
 
     @UpdateDateColumn()
     updatedAt:Date
+
+    @Column({default:"UNPAID"})
+    payment: "PAID" | "UNPAID"
+
+    @Column({default: "submited"})
+    status : "submited" | "approved" | "upcoming" | "completed"
 }
