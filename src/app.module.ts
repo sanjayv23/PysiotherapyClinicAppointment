@@ -10,6 +10,7 @@ import { SeedModule } from './seed/seed.module';
 import { OtpModule } from './otp/otp.module';
 import { AuthModule } from './auth/auth.module';
 import { EmailModule } from './email/email.module';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
 	imports: [
@@ -21,7 +22,10 @@ import { EmailModule } from './email/email.module';
 		AuthModule,
 		EmailModule,
 		PatientDetailsModule,
-		
+		ThrottlerModule.forRoot([{
+			ttl: 60,
+			limit:1
+		}])
 	],
 	controllers: [],
 	providers: [],

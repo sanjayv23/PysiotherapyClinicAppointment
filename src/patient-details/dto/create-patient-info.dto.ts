@@ -1,7 +1,8 @@
 import { IsDefined, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Min, MinLength, ValidateIf } from "class-validator";
+import { PrimaryGeneratedColumn } from "typeorm";
 
 export class CreatePatientInfoDto{
-
+  
     @IsString()
     @MinLength(3)
     name : string
@@ -21,7 +22,5 @@ export class CreatePatientInfoDto{
     additional_notes : string
 
     @ValidateIf((obj)=>obj.concerns === 'others')
-    @IsDefined({ message: 'File must be provided when concerns is "oth"'})
-    @IsNotEmpty({message:"you are choosen 'others' so you have to submit the file"})
-    file:any
+    file?:any
 }

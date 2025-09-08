@@ -6,9 +6,12 @@ import * as nodeCrypto from 'crypto';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-	const app = await NestFactory.create(AppModule);
+	const app = await NestFactory.create<NestExpressApplication>(AppModule);
+	//NestExpressApplication → gives you Express-specific features (like .set(), .useStaticAssets(), etc).
+	app.set('trust proxy',1) // for setting the trsut proxy
 	app.useGlobalPipes(
 		new ValidationPipe({
 			whitelist: true,

@@ -1,10 +1,11 @@
+import { IsString } from "class-validator";
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 
 
 @Entity()
 export class PatientEntity{
     @PrimaryGeneratedColumn('uuid')
-    id:string
+    patient_id:string
 
     @Column()
     name:string
@@ -30,9 +31,12 @@ export class PatientEntity{
     @UpdateDateColumn()
     updatedAt:Date
 
+    // @Column({type: 'bytea', nullable:true})
+    // file?:string
+
     @Column({default:"UNPAID"})
     payment: "PAID" | "UNPAID"
 
-    @Column({default: "submited"})
-    status : "submited" | "approved" | "upcoming" | "completed"
+    @Column({default: "booked"})
+    status : "submited" | "approved" | "booked" | "completed"
 }
