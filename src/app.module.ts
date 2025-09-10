@@ -6,6 +6,8 @@ import { SeedModule } from './seed/seed.module';
 import { OtpModule } from './otp/otp.module';
 import { AuthModule } from './auth/auth.module';
 import { EmailModule } from './email/email.module';
+import { DoctorModule } from './doctor/doctor.module';
+import { SlotModule } from './slot/slot.module';
 
 @Module({
 	imports: [
@@ -16,6 +18,8 @@ import { EmailModule } from './email/email.module';
 		OtpModule,
 		AuthModule,
 		EmailModule,
+		DoctorModule,
+		SlotModule,
 	],
 	controllers: [],
 	providers: [],
