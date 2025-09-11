@@ -12,7 +12,7 @@ export class EmailService implements OnModuleInit {
 	async onModuleInit() {
 		if (
 			process.env.NODE_ENV !== 'production' &&
-			!this.configService.get('EAMIL_HOST')
+			!this.configService.get('EMAIL_HOST')
 		) {
 			const account = await nodemailer.createTestAccount();
 			this.transporter = nodemailer.createTransport({

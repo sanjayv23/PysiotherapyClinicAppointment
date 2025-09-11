@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
-// import { JwtService } from '@nestjs/jwt';
 import { OtpService } from 'src/otp/otp.service';
 import { UserService } from 'src/user/user.service';
 import { Role } from 'src/user/enum/role.enum';
 import { EmailService } from 'src/email/email.service';
+import { SessionService } from 'src/session/session.service';
+import { User } from 'src/user/entities/user.entity';
 
 @Injectable()
 export class AuthService {
@@ -11,6 +12,7 @@ export class AuthService {
 		private readonly otpService: OtpService,
 		private readonly userService: UserService,
 		private readonly emailService: EmailService,
+		private readonly sessionService: SessionService,
 	) {}
 
 	async requestEmailOtp(email: string) {
@@ -32,7 +34,94 @@ export class AuthService {
 		return true;
 	}
 
+	async requestUserEmailOtp(email: string) {
+		const user = await this.userService.findByEmail(email);
+		if (!user) {
+			return false;
+		}
+		const code = await this.otpService.generateOtp({
+			to: email,
+			channel: 'email',
+		});
+		this.emailService.sendMail({
+			to: email,
+			subject: 'Your OTP Code',
+			text: `Your OTP code is ${code}`,
+		});
+
+		console.log('OTP Code:', code);
+		return true;
+	}
+
 	async verifyEmailOtp(email: string, code: string) {
 		return this.otpService.verifyOtp({ to: email, channel: 'email', code });
+	}
+
+	async loginWithOtp(email: string, code: string, ipAddress?: string, userAgent?: string) {
+		const otpResult = await this.verifyEmailOtp(email, code);
+		
+		if (!otpResult.data) {
+			return {
+				success: false,
+				message: otpResult.message,
+				data: null,
+				statusCode: otpResult.statusCode,
+			};
+		}
+
+		// Get user details
+		const user = await this.userService.findByEmail(email);
+		if (!user) {
+			return {
+				success: false,
+				message: 'User not found',
+				data: null,
+				statusCode: 404,
+			};
+		}
+
+		// Create session
+		const { session, token } = await this.sessionService.createSession(
+			user,
+			ipAddress,
+			userAgent,
+		);
+
+		return {
+			success: true,
+			message: 'Login successful',
+			data: {
+				user: {
+					id: user.id,
+					name: user.name,
+					email: user.email,
+					role: user.role,
+				},
+				token,
+				sessionId: session.id,
+				expiresAt: session.expiresAt,
+			},
+			statusCode: 200,
+		};
+	}
+
+	async logout(sessionId: string) {
+		await this.sessionService.deactivateSession(sessionId);
+		return {
+			success: true,
+			message: 'Logout successful',
+			data: null,
+			statusCode: 200,
+		};
+	}
+
+	async logoutAllSessions(userId: string) {
+		await this.sessionService.deactivateAllUserSessions(userId);
+		return {
+			success: true,
+			message: 'All sessions logged out successfully',
+			data: null,
+			statusCode: 200,
+		};
 	}
 }

@@ -4,9 +4,21 @@ import {
 	Body,
 	Logger,
 	UnauthorizedException,
+	UseGuards,
+	Get,
+	Req,
+	Delete,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RequestAdminOtpDto } from './dto/request-admin-otp.dto';
+import { RequestUserOtpDto } from './dto/request-user-otp.dto';
+import { AdminLoginDto } from './dto/admin-login.dto';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { CurrentUser } from './decorators/current-user.decorator';
+import { CurrentSession } from './decorators/current-session.decorator';
+import { User } from 'src/user/entities/user.entity';
+import { Session } from 'src/session/entities/session.entity';
+import type { Request } from 'express';
 
 @Controller('auth')
 export class AuthController {
@@ -23,6 +35,16 @@ export class AuthController {
 		return { message: 'OTP sent' };
 	}
 
+	@Post('user/request-otp')
+	async requestUserOtp(@Body() dto: RequestUserOtpDto) {
+		const ok = await this.authService.requestUserEmailOtp(dto.email);
+		if (!ok) {
+			this.logger.error(`Unauthorized OTP request for user email: ${dto.email}`);
+			throw new UnauthorizedException('Email not found');
+		}
+		return { message: 'OTP sent' };
+	}
+
 	@Post('admin/verify-otp')
 	async verifyAdminOtp(@Body() dto: { email: string; code: string }) {
 		const valid = await this.authService.verifyEmailOtp(dto.email, dto.code);
@@ -30,5 +52,80 @@ export class AuthController {
 			throw new UnauthorizedException(valid.message);
 		}
 		return { message: valid.message };
+	}
+
+	@Post('admin/login')
+	async adminLogin(
+		@Body() dto: AdminLoginDto,
+		@Req() req: Request,
+	) {
+		const ipAddress = req.ip || req.connection.remoteAddress;
+		const userAgent = req.get('User-Agent');
+		
+		const result = await this.authService.loginWithOtp(
+			dto.email,
+			dto.code,
+			ipAddress,
+			userAgent,
+		);
+		
+		if (!result.success) {
+			throw new UnauthorizedException(result.message);
+		}
+		
+		return result;
+	}
+
+	@Post('user/login')
+	async userLogin(
+		@Body() dto: AdminLoginDto,
+		@Req() req: Request,
+	) {
+		const ipAddress = req.ip || req.connection.remoteAddress;
+		const userAgent = req.get('User-Agent');
+
+		const result = await this.authService.loginWithOtp(
+			dto.email,
+			dto.code,
+			ipAddress,
+			userAgent,
+		);
+
+		if (!result.success) {
+			throw new UnauthorizedException(result.message);
+		}
+
+		return result;
+	}
+
+	@Post('logout')
+	@UseGuards(JwtAuthGuard)
+	async logout(@CurrentSession() session: Session) {
+		return this.authService.logout(session.id);
+	}
+
+	@Delete('logout-all')
+	@UseGuards(JwtAuthGuard)
+	async logoutAllSessions(@CurrentUser() user: User) {
+		return this.authService.logoutAllSessions(user.id);
+	}
+
+	@Get('profile')
+	@UseGuards(JwtAuthGuard)
+	async getProfile(@CurrentUser() user: User) {
+		return {
+			success: true,
+			message: 'Profile retrieved successfully',
+			data: {
+				id: user.id,
+				name: user.name,
+				email: user.email,
+				role: user.role,
+				isOtpVerified: user.isOtpVerified,
+				createdAt: user.createdAt,
+				updatedAt: user.updatedAt,
+			},
+			statusCode: 200,
+		};
 	}
 }

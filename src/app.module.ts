@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { EmailModule } from './email/email.module';
 import { DoctorModule } from './doctor/doctor.module';
 import { SlotModule } from './slot/slot.module';
+import { SessionModule } from './session/session.module';
 
 @Module({
 	imports: [
@@ -20,6 +21,7 @@ import { SlotModule } from './slot/slot.module';
 		EmailModule,
 		DoctorModule,
 		SlotModule,
+		SessionModule,
 	],
 	controllers: [],
 	providers: [],
