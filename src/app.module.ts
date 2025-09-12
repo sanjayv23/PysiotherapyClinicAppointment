@@ -11,6 +11,9 @@ import { OtpModule } from './otp/otp.module';
 import { AuthModule } from './auth/auth.module';
 import { EmailModule } from './email/email.module';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { BillingModule } from './billing/billing.module';
+import { NotificationController } from './notification/notification.controller';
+import { NotificationModule } from './notification/notification.module';
 
 @Module({
 	imports: [
@@ -25,9 +28,11 @@ import { ThrottlerModule } from '@nestjs/throttler';
 		ThrottlerModule.forRoot([{
 			ttl: 60,
 			limit:1
-		}])
+		}]),
+		BillingModule,
+		NotificationModule
 	],
-	controllers: [],
+	controllers: [NotificationController],
 	providers: [],
 })
 export class AppModule {}

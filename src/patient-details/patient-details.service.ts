@@ -6,178 +6,135 @@ import {
 	InternalServerErrorException,
 	NotFoundException,
 } from '@nestjs/common';
-import type { CreatePatientInfoDto } from './dto/create-patient-info.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PatientEntity } from 'src/patient-details/entities/patient-data.entity';
-import { Between, type Repository } from 'typeorm';
-import type { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
+import { AppointmentEntity } from './entities/appointment.entity';
+import { Repository, Between } from 'typeorm';
+import type { CreatePatientInfoDto } from './dto/create-patient-info.dto';
+import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
+import { TwilioService } from 'src/notification/twilio.service';
 
 @Injectable()
 export class PatientDetailsService {
 	constructor(
 		@InjectRepository(PatientEntity)
 		private patientRepo: Repository<PatientEntity>,
-	) {
-		console.log('✅ Patient Repo injected:', !!this.patientRepo);
-	}
-
+		@InjectRepository(AppointmentEntity)
+		private appointmentRepo: Repository<AppointmentEntity>,
+		private twilioService: TwilioService,
+	) {}
+	/** Get all patients */
 	async findAll() {
 		try {
-			const patients = await this.patientRepo.find();
-			return patients;
+			return await this.patientRepo.find({ relations: ['appointments'] });
 		} catch (error) {
-			throw new HttpException(
-				'Internal server down',
-				HttpStatus.INTERNAL_SERVER_ERROR,
-			);
+			throw new InternalServerErrorException('Failed to fetch patients');
 		}
 	}
 
-	async createPatientDetails(
-		data: CreatePatientInfoDto,
-	): Promise<PatientEntity> {
+	/** Create patient + appointment in one go */
+	async createPatientDetails(data: CreatePatientInfoDto) {
 		try {
-			var user = 'new_user';
-			if (data.concerns === 'others') {
-				user = 'new_user';
-			} else {
-				user = 'existing_user';
-			}
-			const newData = {
-				...data,
+			let user = data.concerns === 'others' ? 'new_user' : 'existing_user';
+
+			// Step 1: Create Patient (if not exists)
+			const patient = this.patientRepo.create({
+				name: data.name,
+				phone_number: data.phone_number,
+				email: data.email,
 				user,
-			};
-			const patient = this.patientRepo.create(newData); // prepare entity
-			const savedPatientData = await this.patientRepo.save(patient);
-			if (savedPatientData.user === 'new_user') {
-				// here we update the status for new user 'booked' to 'submited'
-				await this.patientRepo.update(
-					{ patient_id: savedPatientData.patient_id },
-					{ status: 'submited' },
-				);
-				const updatedFindData = await this.patientRepo.findOne({
-					where: { patient_id: savedPatientData.patient_id },
-				});
+			});
+			const savedPatient = await this.patientRepo.save(patient);
 
-				if (!updatedFindData) {
-					throw new HttpException('Patient not Found', HttpStatus.NOT_FOUND);
-				}
-				return updatedFindData;
-			}
-
-			return savedPatientData; // save to DB
+			// Step 2: Create Appointment for this patient
+			const appointment = this.appointmentRepo.create({
+				patient: savedPatient,
+				concerns: data.concerns,
+				additional_notes: data.additional_notes,
+				appointmentDate: data.appointmentDate,
+				status: user === 'new_user' ? 'submited' : 'booked',
+				payment: 'UNPAID',
+			});
+			const message = `user is booked their appointment`;
+			// await this.twilioService.sendNotification(`+91${patient.phone_number.toString()}`,message) //sending sms to boooked user.
+			return await this.appointmentRepo.save(appointment);
 		} catch (error) {
-			throw new HttpException(
-				'Patient not Found',
-				HttpStatus.INTERNAL_SERVER_ERROR,
+			throw new InternalServerErrorException(
+				error.message || 'Failed to create patient & appointment',
 			);
 		}
 	}
 
+	/** Get patient by id */
 	async findOne(id: string) {
-		const patient = await this.patientRepo.findOneBy({ patient_id: id });
+		const patient = await this.patientRepo.findOne({
+			where: { patient_id: id },
+			relations: ['appointments'],
+		});
 		if (!patient) {
-			throw new HttpException('Patient not Found', HttpStatus.NOT_FOUND);
+			throw new NotFoundException('Patient not found');
 		}
 		return patient;
 	}
-	async findOneAndUpdate(id: string, updatePatientInfo) {
+
+	/** Update patient basic info */
+	async updatePatientInfo(id: string, updateData: Partial<PatientEntity>) {
 		const patient = await this.patientRepo.findOne({
 			where: { patient_id: id },
 		});
+		if (!patient) throw new NotFoundException('Patient not found');
 
-		if (!patient) {
-			throw new Error(`Patient with id ${id} not found`);
+		Object.assign(patient, updateData);
+		return this.patientRepo.save(patient);
+	}
+
+	/** Delete patient (and cascade appointments if configured) */
+	async delete(id: string) {
+		const result = await this.patientRepo.delete(id);
+		if (result.affected === 0) {
+			throw new NotFoundException('Patient not found');
 		}
-		if (updatePatientInfo.concerns === 'others') {
-			return { message: 'you have to delete this appointment and book again' };
+		return { message: `Patient ${id} deleted` };
+	}
+
+	/** Get bookings for a given date */
+	async getBookingByDate(date: string) {
+		if (!date) throw new BadRequestException('Date parameter is required');
+		const today = new Date(date);
+		if (isNaN(today.getTime())) {
+			throw new BadRequestException('Invalid date format, use YYYY-MM-DD');
 		}
-		// Merge updates
-		Object.assign(patient, updatePatientInfo);
 
-		// Persist
-		await this.patientRepo.save(patient);
+		today.setHours(0, 0, 0, 0);
+		const endOfDay = new Date(today);
+		endOfDay.setHours(23, 59, 59, 999);
 
-		// Reload updated entity
-		const updatedPatient = await this.patientRepo.findOne({
+		return this.appointmentRepo.find({
+			where: { appointmentDate: Between(today, endOfDay) },
+			relations: ['patient'],
+			select: {
+				appointment_id: true,
+				appointmentDate: true,
+				status: true,
+				payment: true,
+				patient: {
+					name: true,
+					phone_number: true,
+					email: true,
+				},
+			},
+		});
+	}
+
+	/** Admin updates patient record */
+	async adminUpdate(id: string, dto: UpdatePatientDTOByAdmin) {
+		const patient = await this.patientRepo.findOne({
 			where: { patient_id: id },
 		});
-
-		return { message: 'Patient details updated', updatedPatient };
-	}
-	async delete(id: string) {
-		try {
-			const patientToDelete = await this.patientRepo.delete(id);
-			if (patientToDelete.affected === 0) {
-				throw new HttpException('Patient not found', HttpStatus.NOT_FOUND);
-			}
-			return { message: `patient id ${id} was deleted` };
-		} catch (error) {
-			if (error instanceof HttpException) {
-				throw error;
-			}
-			throw new HttpException(
-				'Error fetching Patient',
-				HttpStatus.INTERNAL_SERVER_ERROR,
-			);
+		if (!patient) {
+			throw new NotFoundException('Patient not found');
 		}
-	}
-
-	async getBookingByDate(date: string) {
-		try {
-			if (!date) {
-				throw new BadRequestException('Date parameter is required');
-			}
-			const today = new Date(date);
-			if (isNaN(today.getTime())) {
-				throw new BadRequestException('Invalid Date Formate, use "YYYY-MM-DD');
-			}
-			today.setHours(0, 0, 0, 0);
-
-			const tomorrow = new Date(date);
-			tomorrow.setHours(23, 59, 59, 999);
-
-			return this.patientRepo.find({
-				where: { createdAt: Between(today, tomorrow) },
-			});
-		} catch (error) {
-			throw new InternalServerErrorException(
-				error.message || 'Failed to fetch bookings',
-			);
-		}
-	}
-
-	async adminUpdate(id: string, dto: UpdatePatientDTOByAdmin) {
-		try {
-			const findToUpdate = await this.patientRepo.findOne({
-				where: { patient_id: id },
-			});
-			if(!findToUpdate){
-				throw new HttpException('patient not found',HttpStatus.INTERNAL_SERVER_ERROR)
-			}
-			Object.assign(findToUpdate , dto)
-			await this.patientRepo.save(findToUpdate)
-			const updatedDataByAdmin = await this.patientRepo.findOne({where: {patient_id: id}})
-			return {message:"patient data is successfuly updated by admin", updatedDataByAdmin};
-		} catch (error) {
-			throw new InternalServerErrorException(
-				error.message || 'failed to update',
-			);
-		}
+		Object.assign(patient, dto);
+		return this.patientRepo.save(patient);
 	}
 }
-
-// PatientEntity {
-//   id: 'ebd0cba8-176b-45dd-8ee4-445ed1823cad',
-//   name: 'sanjay',
-//   user: 'new_user',
-//   phone_number: 7339354512,
-//   email: 'saan@gmail.com',
-//   concerns: 'others',
-//   additional_notes: 'sevior head problem ',
-//   createdAt: 2025-09-07T08:54:40.778Z,
-//   updatedAt: 2025-09-07T08:54:40.778Z,
-//   file: undefined,
-//   payment: 'UNPAID',
-//   status: 'submited'
-// }

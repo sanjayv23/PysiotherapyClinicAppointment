@@ -26,6 +26,7 @@
     "@nestjs/core": "^11.0.1",
     "@nestjs/jwt": "^11.0.0",
     "@nestjs/mapped-types": "^2.1.0",
+    "@nestjs/microservices": "^11.1.6",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/throttler": "^6.4.0",
     "@nestjs/typeorm": "^11.0.0",
@@ -35,6 +36,7 @@
     "class-validator": "^0.14.2",
     "cloudinary": "^1.41.3",
     "dotenv": "^17.2.1",
+    "kafkajs": "^2.2.4",
     "multer-storage-cloudinary": "^4.0.0",
     "nodemailer": "^7.0.5",
     "passport": "^0.7.0",
@@ -43,6 +45,7 @@
     "psql": "^0.0.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
+    "twilio": "^5.9.0",
     "typeorm": "^0.3.26"
   },
   "devDependencies": {

@@ -1,26 +1,44 @@
-import { IsDefined, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Min, MinLength, ValidateIf } from "class-validator";
-import { PrimaryGeneratedColumn } from "typeorm";
+import {
+  IsDefined,
+  IsEmail,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MinLength,
+  ValidateIf,
+  IsDateString,
+} from "class-validator";
 
-export class CreatePatientInfoDto{
-  
-    @IsString()
-    @MinLength(3)
-    name : string
+export class CreatePatientInfoDto {
+  // 🟢 Patient Info
+  @IsString()
+  @MinLength(3)
+  @IsNotEmpty()
+  name: string;
 
-    @IsInt()
-    phone_number : number
+  @IsInt()
+  @IsNotEmpty()
+  phone_number: number;
 
-    @IsOptional()
-    @IsEmail()
-    email:string
+  @IsOptional()
+  @IsEmail()
+  email?: string;
 
-    @IsString()
-    concerns :string
+  // 🟢 Appointment Info
+  @IsString()
+  @IsNotEmpty()
+  concerns: string;
 
-    @IsOptional()
-    @IsString()
-    additional_notes : string
+  @IsOptional()
+  @IsString()
+  additional_notes?: string;
 
-    @ValidateIf((obj)=>obj.concerns === 'others')
-    file?:any
+  @IsDefined()
+  @IsDateString({ strict: true }, { message: "appointmentDate must be in YYYY-MM-DD or ISO format" })
+  appointmentDate: string;
+
+  // 🟢 Extra (if concerns == 'others')
+  @ValidateIf((obj) => obj.concerns === "others")
+  file?: any;
 }

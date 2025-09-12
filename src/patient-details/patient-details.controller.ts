@@ -67,12 +67,9 @@ export class PatientDetailsController {
 
 	@Get('admin')
 	@UseGuards(new RolesGuard('admin'))
-	getBookingByDate(@Query('date') date?: string) {
+	getBookingByDate(@Query('date') date: string) {
 		try {
-			if (date) {
-				return this.data.getBookingByDate(date);
-			}
-			return this.data.findAll();
+			return this.data.getBookingByDate(date);
 		} catch (error) {
 			throw new BadRequestException(error.message);
 		}
@@ -89,7 +86,7 @@ export class PatientDetailsController {
 		@Body() updatePatientInfo: UpdatePatientInfo,
 	) {
 		try {
-			return this.data.findOneAndUpdate(id, updatePatientInfo);
+			return this.data.updatePatientInfo(id, updatePatientInfo);
 		} catch (error) {
 			throw new InternalServerErrorException(
 				error.message || 'failed to Update data',
@@ -107,6 +104,7 @@ export class PatientDetailsController {
 			);
 		}
 	}
+	
 	@Patch('admin/:id')
 	@UseGuards(new RolesGuard('admin'))
 	updateByAdmin(@Param('id') id:string , @Body() dto: UpdatePatientDTOByAdmin ){
