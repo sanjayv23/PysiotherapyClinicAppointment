@@ -1,5 +1,9 @@
 import { Role } from './enum/role.enum';
-import { Injectable } from '@nestjs/common';
+import {
+	BadRequestException,
+	Injectable,
+	InternalServerErrorException,
+} from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { EntityManager } from 'typeorm';
@@ -15,26 +19,73 @@ export class UserService {
 		private readonly entityManager: EntityManager,
 	) {}
 
-	create(createUserDto: CreateUserDto) {
-		return 'This action adds a new user';
+	async create(createUserDto: CreateUserDto) {
+		const existingUser = await this.userRepository.findOne({
+			where: { phoneNumber: createUserDto.phoneNumber },
+		});
+		if (existingUser) {
+			throw new BadRequestException('Phone Number already registered');
+		}
+		console.log('creating user');
+		const payload = this.userRepository.create(createUserDto);
+		await this.userRepository.save(payload);
+		return { message: 'user details is registered', payload };
 	}
 
 	findAll() {
-		return `This action returns all user`;
+		try {
+			return this.userRepository.find();
+		} catch (error) {
+			throw new InternalServerErrorException();
+		}
 	}
 
-	findOne(id: number) {
-		return `This action returns a #${id} user`;
+	async findOne(id: string) {
+		try {
+			const user = await this.userRepository.findOne({ where: { id: id } });
+			console.log(user);
+			if (!user) {
+				throw new BadRequestException('user Id is not exist in DB');
+			}
+			return user;
+		} catch (error) {
+			throw new InternalServerErrorException();
+		}
 	}
 
-	update(id: number, updateUserDto: UpdateUserDto) {
-		return `This action updates a #${id} user`;
+	async update(id: string, updateUserDto: UpdateUserDto) {
+		try {
+			const user = await this.userRepository.findOne({ where: { id } });
+			if (!user) {
+				throw new BadRequestException('User ID does not exist in DB');
+			}
+
+			await this.userRepository.update(id, updateUserDto);
+
+			const updatedUser = await this.userRepository.findOne({ where: { id } });
+			return { message: 'User updated successfully', updatedUser };
+		} catch (error) {
+			throw new InternalServerErrorException(
+				error.message || 'Failed to update user',
+			);
+		}
 	}
 
-	remove(id: number) {
-		return `This action removes a #${id} user`;
-	}
+	async remove(id: string) {
+		try {
+			const user = await this.userRepository.findOne({ where: { id } });
+			if (!user) {
+				throw new BadRequestException('User ID does not exist in DB');
+			}
 
+			await this.userRepository.delete(id);
+			return { message: 'User deleted successfully', id };
+		} catch (error) {
+			throw new InternalServerErrorException(
+				error.message || 'Failed to delete user',
+			);
+		}
+	}
 	async findByEmail(email: string) {
 		return await this.userRepository.findOne({ where: { email } });
 	}

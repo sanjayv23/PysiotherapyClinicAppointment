@@ -7,11 +7,13 @@ import * as nodeCrypto from 'crypto';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
-import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ExpressAdapter, type NestExpressApplication } from '@nestjs/platform-express';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
+import express from "express"
 
+const server = express()
 async function bootstrap() {
-	const app = await NestFactory.create<NestExpressApplication>(AppModule);
+	const app = await NestFactory.create<NestExpressApplication>(AppModule,  new ExpressAdapter(server));
 	//NestExpressApplication → gives you Express-specific features (like .set(), .useStaticAssets(), etc).
 	app.set('trust proxy', 1); // for setting the trsut proxy
 	app.useGlobalPipes(
@@ -23,9 +25,10 @@ async function bootstrap() {
 		}),
 	);
 
-	app.useBodyParser('json'); 
-	await app.listen(process.env.PORT ?? 3000);
+	app.useBodyParser('json');
+	app.enableCors();
+	await app.init();
 
-	console.log(`🚀 HTTP server running on port ${process.env.PORT ?? 3000}`);
 }
 bootstrap();
+export default server;

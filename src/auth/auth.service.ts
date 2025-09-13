@@ -9,7 +9,6 @@ import { EmailService } from 'src/email/email.service';
 import { SessionService } from 'src/session/session.service';
 import { User } from 'src/user/entities/user.entity';
 
-
 @Injectable()
 export class AuthService {
 	constructor(
@@ -18,9 +17,6 @@ export class AuthService {
 		private readonly emailService: EmailService,
 
 		private readonly sessionService: SessionService,
-
-		private jwtService : JwtService
-
 	) {}
 
 	async requestEmailOtp(email: string) {
@@ -43,7 +39,9 @@ export class AuthService {
 	}
 
 	async requestUserEmailOtp(email: string) {
+		console.log('email', email);
 		const user = await this.userService.findByEmail(email);
+		console.log('useris', user);
 		if (!user) {
 			return false;
 		}
@@ -65,10 +63,14 @@ export class AuthService {
 		return this.otpService.verifyOtp({ to: email, channel: 'email', code });
 	}
 
-
-	async loginWithOtp(email: string, code: string, ipAddress?: string, userAgent?: string) {
+	async loginWithOtp(
+		email: string,
+		code: string,
+		ipAddress?: string,
+		userAgent?: string,
+	) {
 		const otpResult = await this.verifyEmailOtp(email, code);
-		
+
 		if (!otpResult.data) {
 			return {
 				success: false,
@@ -95,6 +97,7 @@ export class AuthService {
 			ipAddress,
 			userAgent,
 		);
+		
 
 		return {
 			success: true,
@@ -132,6 +135,5 @@ export class AuthService {
 			data: null,
 			statusCode: 200,
 		};
-
 	}
 }

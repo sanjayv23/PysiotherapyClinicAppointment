@@ -5,6 +5,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { SessionService } from './session.service';
 import { SessionCleanupService } from './session-cleanup.service';
 import { Session } from './entities/session.entity';
+import { RolesGuard } from 'src/auth/guards/roles-base-authorization.guard';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 
 @Module({
 	imports: [

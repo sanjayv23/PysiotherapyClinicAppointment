@@ -29,9 +29,9 @@ export class User {
 	@IsOptional()
 	phoneNumber: string;
 
-	@Column({ unique: true })
 	@IsOptional()
-	@IsEmail()
+	@IsEmail({}, { message: 'Invalid email format' })
+	@Column({ unique: true, nullable: true })
 	email: string;
 
 	@Column({ default: false })

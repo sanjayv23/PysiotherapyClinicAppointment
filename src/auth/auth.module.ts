@@ -4,21 +4,12 @@ import { AuthController } from './auth.controller';
 import { UserModule } from 'src/user/user.module';
 import { OtpModule } from 'src/otp/otp.module';
 import { EmailModule } from 'src/email/email.module';
-
-import { JwtModule } from '@nestjs/jwt';
+import { SessionModule } from 'src/session/session.module';
 
 @Module({
-	imports: [
-		OtpModule,
-		UserModule,
-		EmailModule,
-		JwtModule.register({
-			secret: process.env.JWT_SECRET_KEY || 'mysecretkey',
-			signOptions: { expiresIn: '1h' },
-		}),
-	],
+	imports: [OtpModule, UserModule, EmailModule, SessionModule],
 	controllers: [AuthController],
 	providers: [AuthService],
 	exports: [AuthService],
 })
-export class AuthModule {}
+export class AuthModule {}

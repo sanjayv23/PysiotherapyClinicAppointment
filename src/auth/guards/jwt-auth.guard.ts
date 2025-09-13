@@ -25,9 +25,14 @@ export class JwtAuthGuard implements CanActivate {
 		}
 
 		// Attach user and session to request
-		request['user'] = session.user;
-		request['session'] = session;
-
+		request['user'] = {
+			id:session.user.id,
+			name: session.user.name,
+			role : session.user.role
+		};
+		// request['session'] = session;
+		// console.log('session',session)
+		// console.log('request',request['user'])
 		return true;
 	}
 
