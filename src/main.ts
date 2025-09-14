@@ -7,15 +7,24 @@ import * as nodeCrypto from 'crypto';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
-import { ExpressAdapter, type NestExpressApplication } from '@nestjs/platform-express';
+import {
+	ExpressAdapter,
+	type NestExpressApplication,
+} from '@nestjs/platform-express';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
-import express from "express"
+import express from 'express';
 
-const server = express()
-async function bootstrap() {
-	const app = await NestFactory.create<NestExpressApplication>(AppModule,  new ExpressAdapter(server));
-	//NestExpressApplication → gives you Express-specific features (like .set(), .useStaticAssets(), etc).
-	app.set('trust proxy', 1); // for setting the trsut proxy
+import { Request, Response } from 'express';
+
+let cachedServer;
+
+async function createNestServer() {
+	const expressApp = express();
+	const app = await NestFactory.create<NestExpressApplication>(
+		AppModule,
+		new ExpressAdapter(expressApp),
+	);
+	app.set('trust proxy', 1);
 	app.useGlobalPipes(
 		new ValidationPipe({
 			whitelist: true,
@@ -24,11 +33,22 @@ async function bootstrap() {
 			transformOptions: { enableImplicitConversion: true },
 		}),
 	);
-
-	app.useBodyParser('json');
 	app.enableCors();
 	await app.init();
-
+	return expressApp;
 }
-bootstrap();
-export default server;
+
+export default async function handler(req: Request, res: Response) {
+	if (!cachedServer) {
+		cachedServer = await createNestServer();
+	}
+	return cachedServer(req, res);
+}
+
+if (process.env.NODE_ENV !== 'production') {
+	createNestServer().then((app) => {
+		app.listen(3000, () => {
+			console.log('🚀 Server running on http://localhost:3000');
+		});
+	});
+}

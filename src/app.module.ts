@@ -19,6 +19,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { BillingModule } from './billing/billing.module';
 import { NotificationController } from './notification/notification.controller';
 import { NotificationModule } from './notification/notification.module';
+import { AppController } from './app.controller';
 
 
 @Module({
@@ -44,7 +45,7 @@ import { NotificationModule } from './notification/notification.module';
 		NotificationModule
 
 	],
-	controllers: [NotificationController],
+	controllers: [NotificationController, AppController],
 	providers: [],
 })
 export class AppModule {}
