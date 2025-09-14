@@ -57,6 +57,38 @@ export class AuthService {
 		return this.otpService.verifyOtp({ to: email, channel: 'email', code });
 	}
 
+	async requestMobileOtp(phoneNumber: string) {
+		const user = await this.userService.findByPhoneNumber(phoneNumber);
+		if (!user) {
+			return false;
+		}
+		const code = await this.otpService.generateOtp({
+			to: phoneNumber,
+			channel: 'sms',
+		});
+
+		console.log('Mobile OTP Code:', code);
+		return true;
+	}
+
+	async requestAdminMobileOtp(phoneNumber: string) {
+		const user = await this.userService.findByPhoneNumber(phoneNumber);
+		if (!user || ![Role.ADMIN, Role.SUPERADMIN].includes(user.role)) {
+			return false;
+		}
+		const code = await this.otpService.generateOtp({
+			to: phoneNumber,
+			channel: 'sms',
+		});
+
+		console.log('Admin Mobile OTP Code:', code);
+		return true;
+	}
+
+	async verifyMobileOtp(phoneNumber: string, code: string) {
+		return this.otpService.verifyOtp({ to: phoneNumber, channel: 'sms', code });
+	}
+
 	async loginWithOtp(email: string, code: string, ipAddress?: string, userAgent?: string) {
 		const otpResult = await this.verifyEmailOtp(email, code);
 		
@@ -95,6 +127,55 @@ export class AuthService {
 					id: user.id,
 					name: user.name,
 					email: user.email,
+					role: user.role,
+				},
+				token,
+				sessionId: session.id,
+				expiresAt: session.expiresAt,
+			},
+			statusCode: 200,
+		};
+	}
+
+	async loginWithMobileOtp(phoneNumber: string, code: string, ipAddress?: string, userAgent?: string) {
+		const otpResult = await this.verifyMobileOtp(phoneNumber, code);
+		
+		if (!otpResult.data) {
+			return {
+				success: false,
+				message: otpResult.message,
+				data: null,
+				statusCode: otpResult.statusCode,
+			};
+		}
+
+		// Get user details
+		const user = await this.userService.findByPhoneNumber(phoneNumber);
+		if (!user) {
+			return {
+				success: false,
+				message: 'User not found',
+				data: null,
+				statusCode: 404,
+			};
+		}
+
+		// Create session
+		const { session, token } = await this.sessionService.createSession(
+			user,
+			ipAddress,
+			userAgent,
+		);
+
+		return {
+			success: true,
+			message: 'Login successful',
+			data: {
+				user: {
+					id: user.id,
+					name: user.name,
+					email: user.email,
+					phoneNumber: user.phoneNumber,
 					role: user.role,
 				},
 				token,

@@ -13,6 +13,9 @@ import { AuthService } from './auth.service';
 import { RequestAdminOtpDto } from './dto/request-admin-otp.dto';
 import { RequestUserOtpDto } from './dto/request-user-otp.dto';
 import { AdminLoginDto } from './dto/admin-login.dto';
+import { RequestMobileOtpDto } from './dto/request-mobile-otp.dto';
+import { RequestAdminMobileOtpDto } from './dto/request-admin-mobile-otp.dto';
+import { MobileLoginDto } from './dto/mobile-login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { CurrentSession } from './decorators/current-session.decorator';
@@ -86,6 +89,70 @@ export class AuthController {
 
 		const result = await this.authService.loginWithOtp(
 			dto.email,
+			dto.code,
+			ipAddress,
+			userAgent,
+		);
+
+		if (!result.success) {
+			throw new UnauthorizedException(result.message);
+		}
+
+		return result;
+	}
+
+	@Post('admin/request-mobile-otp')
+	async requestAdminMobileOtp(@Body() dto: RequestAdminMobileOtpDto) {
+		const ok = await this.authService.requestAdminMobileOtp(dto.phoneNumber);
+		if (!ok) {
+			this.logger.error(`Unauthorized mobile OTP request for phone: ${dto.phoneNumber}`);
+			throw new UnauthorizedException('Phone number is not registered as admin/superadmin');
+		}
+		return { message: 'Mobile OTP sent' };
+	}
+
+	@Post('user/request-mobile-otp')
+	async requestUserMobileOtp(@Body() dto: RequestMobileOtpDto) {
+		const ok = await this.authService.requestMobileOtp(dto.phoneNumber);
+		if (!ok) {
+			this.logger.error(`Mobile OTP request failed for phone: ${dto.phoneNumber}`);
+			throw new UnauthorizedException('Phone number not found');
+		}
+		return { message: 'Mobile OTP sent' };
+	}
+
+	@Post('admin/mobile-login')
+	async adminMobileLogin(
+		@Body() dto: MobileLoginDto,
+		@Req() req: Request,
+	) {
+		const ipAddress = req.ip || req.connection.remoteAddress;
+		const userAgent = req.get('User-Agent');
+
+		const result = await this.authService.loginWithMobileOtp(
+			dto.phoneNumber,
+			dto.code,
+			ipAddress,
+			userAgent,
+		);
+
+		if (!result.success) {
+			throw new UnauthorizedException(result.message);
+		}
+
+		return result;
+	}
+
+	@Post('user/mobile-login')
+	async userMobileLogin(
+		@Body() dto: MobileLoginDto,
+		@Req() req: Request,
+	) {
+		const ipAddress = req.ip || req.connection.remoteAddress;
+		const userAgent = req.get('User-Agent');
+
+		const result = await this.authService.loginWithMobileOtp(
+			dto.phoneNumber,
 			dto.code,
 			ipAddress,
 			userAgent,

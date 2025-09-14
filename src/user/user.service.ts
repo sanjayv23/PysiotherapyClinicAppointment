@@ -39,6 +39,10 @@ export class UserService {
 		return await this.userRepository.findOne({ where: { email } });
 	}
 
+	async findByPhoneNumber(phoneNumber: string) {
+		return await this.userRepository.findOne({ where: { phoneNumber } });
+	}
+
 	async seedAdmins(params: {
 		email: string;
 		name: string;
