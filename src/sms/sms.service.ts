@@ -72,14 +72,22 @@ export class SmsService implements OnModuleInit {
 		
 		// If it's a 10-digit number, assume it's US/Canada and add +1
 		if (cleaned.length === 10) {
+<<<<<<< Updated upstream
 			const withCountryCode = '+91' + cleaned;
+=======
+			const withCountryCode = '+1' + cleaned;
+>>>>>>> Stashed changes
 			if (this.isValidPhoneNumber(withCountryCode)) {
 				return withCountryCode;
 			}
 		}
 		
 		// If it's 11 digits starting with 1, add + prefix
+<<<<<<< Updated upstream
 		if (cleaned.length === 12 && cleaned.startsWith('91')) {
+=======
+		if (cleaned.length === 11 && cleaned.startsWith('1')) {
+>>>>>>> Stashed changes
 			const withPlus = '+' + cleaned;
 			if (this.isValidPhoneNumber(withPlus)) {
 				return withPlus;
@@ -105,6 +113,13 @@ export class SmsService implements OnModuleInit {
 
 	async sendOtpSms(phoneNumber: string, otpCode: string): Promise<boolean> {
 		const message = `Your OTP code is: ${otpCode}. This code will expire in 5 minutes. Do not share this code with anyone.`;
+<<<<<<< Updated upstream
 		return this.sendSms(phoneNumber, message);
 	}
 }
+=======
+		return this.sendSms(phoneNumber, otpCode);
+	}
+}
+
+>>>>>>> Stashed changes
