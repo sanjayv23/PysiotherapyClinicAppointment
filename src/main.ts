@@ -35,7 +35,10 @@ async function createNestServer() {
 		}),
 	);
 	  app.use(bodyParser.urlencoded({ extended: false }));
-	app.enableCors();
+	app.enableCors({
+		origin :['http://localhost:3001'],
+		credentials: true
+	});
 	await app.init();
 	return expressApp;
 }

@@ -41,6 +41,7 @@ export class AuthController {
 	@Post('user/request-otp')
 	async requestUserOtp(@Body() dto: RequestUserOtpDto) {
 		const ok = await this.authService.requestUserEmailOtp(dto.email);
+		console.log(dto)
 		console.log(ok);
 		if (!ok) {
 			this.logger.error(
@@ -88,7 +89,7 @@ export class AuthController {
 	async userLogin(@Body() dto: AdminLoginDto, @Req() req: Request ,@Res({ passthrough: true }) res: Response,) {
 		const ipAddress = req.ip || req.connection.remoteAddress;
 		const userAgent = req.get('User-Agent');
-
+		console.log(dto)
 		const result = await this.authService.loginWithOtp(
 			dto.email,
 			dto.code,

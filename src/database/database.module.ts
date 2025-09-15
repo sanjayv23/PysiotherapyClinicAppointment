@@ -7,6 +7,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 		   TypeOrmModule.forRootAsync({
 			   useFactory: (configService: ConfigService) => {
 				   const databaseUrl = configService.get<string>('DATABASE_URL');
+				   console.log('databaseUrl', databaseUrl)
 				   if (databaseUrl) {
 					   return {
 						   type: 'postgres',
