@@ -15,6 +15,7 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import express from 'express';
 
 import { Request, Response } from 'express';
+import bodyParser from 'body-parser';
 
 let cachedServer;
 
@@ -33,6 +34,7 @@ async function createNestServer() {
 			transformOptions: { enableImplicitConversion: true },
 		}),
 	);
+	  app.use(bodyParser.urlencoded({ extended: false }));
 	app.enableCors();
 	await app.init();
 	return expressApp;

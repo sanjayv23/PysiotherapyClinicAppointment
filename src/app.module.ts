@@ -1,7 +1,5 @@
 import { Module } from '@nestjs/common';
 import { PatientDetailsModule } from './patient-details/patient-details.module';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { pgConfig } from 'dbConfig';
 
 import { DatabaseModule } from './database/database.module';
 import { ConfigModule } from '@nestjs/config';
@@ -20,6 +18,9 @@ import { BillingModule } from './billing/billing.module';
 import { NotificationController } from './notification/notification.controller';
 import { NotificationModule } from './notification/notification.module';
 import { AppController } from './app.controller';
+import { WhatsappController } from './whatsapp/whatsapp.controller';
+import { WhatsappService } from './whatsapp/whatsapp.service';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
 
 
 @Module({
@@ -42,10 +43,11 @@ import { AppController } from './app.controller';
 			limit:1
 		}]),
 		BillingModule,
-		NotificationModule
+		NotificationModule,
+		WhatsappModule
 
 	],
-	controllers: [NotificationController, AppController],
-	providers: [],
+	controllers: [NotificationController, AppController, WhatsappController],
+	providers: [WhatsappService],
 })
 export class AppModule {}

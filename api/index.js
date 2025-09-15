@@ -1,4 +1,4 @@
-const handler = require('../dist/src/main').default;
+const handler = require('../dist/main').default;
 
 module.exports = async (req, res) => {
 	console.log('Vercel NestJS handler called:', req.method, req.url);
