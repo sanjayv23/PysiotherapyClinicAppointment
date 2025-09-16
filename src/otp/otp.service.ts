@@ -6,6 +6,7 @@ import { Otp } from './entities/otp.entity';
 import { ConfigService } from '@nestjs/config';
 import bcrypt from 'bcryptjs';
 import { APIResponse } from 'src/common/DataIntrfaces';
+import { SmsService } from 'src/sms/sms.service';
 
 type Channel = 'email' | 'sms';
 
@@ -31,9 +32,11 @@ export class OtpService {
 		@InjectRepository(Otp)
 		private readonly otpRepository: Repository<Otp>,
 		private readonly configService: ConfigService,
+		private readonly smsService: SmsService,
 	) {}
 
 	async generateOtp(args: GenerateOtpArgs): Promise<string> {
+		
 		const {
 			to,
 			channel,
@@ -43,7 +46,7 @@ export class OtpService {
 				'OTP_RESEND_COOLDOWN_SEC',
 			),
 		} = args;
-
+		
 		const now = new Date();
 		const coolDownSince = new Date(now.getTime() - resendCooldownSec * 1000);
 
@@ -85,6 +88,16 @@ export class OtpService {
 		this.logger.log(
 			`Generated OTP for ${to} via ${channel}: ${code} (expires at ${expiresAt.toISOString()})`,
 		);
+
+		// Send OTP via appropriate channel
+		if (channel === 'sms') {
+			const smsSent = await this.smsService.sendOtpSms(to, code);
+			if (!smsSent) {
+				this.logger.error(`Failed to send SMS OTP to ${to}`);
+				throw new Error('Failed to send SMS OTP');
+			}
+		}
+
 		return code;
 	}
 

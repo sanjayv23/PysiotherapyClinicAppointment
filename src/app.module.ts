@@ -9,6 +9,8 @@ import { OtpModule } from './otp/otp.module';
 import { AuthModule } from './auth/auth.module';
 import { EmailModule } from './email/email.module';
 
+import { SmsModule } from './sms/sms.module';
+
 import { DoctorModule } from './doctor/doctor.module';
 import { SlotModule } from './slot/slot.module';
 import { SessionModule } from './session/session.module';
@@ -33,6 +35,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
 		AuthModule,
 		EmailModule,
 
+		SmsModule,
 		DoctorModule,
 		SlotModule,
 		SessionModule,

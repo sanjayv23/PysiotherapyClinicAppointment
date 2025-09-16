@@ -15,6 +15,10 @@ import { AuthService } from './auth.service';
 import { RequestAdminOtpDto } from './dto/request-admin-otp.dto';
 import { RequestUserOtpDto } from './dto/request-user-otp.dto';
 import { AdminLoginDto } from './dto/admin-login.dto';
+
+import { UnifiedOtpRequestDto } from './dto/unified-otp-request.dto';
+import { UnifiedOtpLoginDto } from './dto/unified-otp-login.dto';
+
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { CurrentSession } from './decorators/current-session.decorator';
@@ -41,7 +45,7 @@ export class AuthController {
 	@Post('user/request-otp')
 	async requestUserOtp(@Body() dto: RequestUserOtpDto) {
 		const ok = await this.authService.requestUserEmailOtp(dto.email);
-		console.log(dto)
+		console.log(dto);
 		console.log(ok);
 		if (!ok) {
 			this.logger.error(
@@ -54,7 +58,6 @@ export class AuthController {
 
 	@Post('admin/verify-otp')
 	async verifyAdminOtp(@Body() dto: { email: string; code: string }) {
-	
 		if (!dto.email) {
 			throw new BadRequestException('Email is required');
 		}
@@ -85,11 +88,14 @@ export class AuthController {
 	}
 
 	@Post('user/login')
-	
-	async userLogin(@Body() dto: AdminLoginDto, @Req() req: Request ,@Res({ passthrough: true }) res: Response,) {
+	async userLogin(
+		@Body() dto: AdminLoginDto,
+		@Req() req: Request,
+		@Res({ passthrough: true }) res: Response,
+	) {
 		const ipAddress = req.ip || req.connection.remoteAddress;
 		const userAgent = req.get('User-Agent');
-		console.log(dto)
+		console.log(dto);
 		const result = await this.authService.loginWithOtp(
 			dto.email,
 			dto.code,
@@ -99,8 +105,8 @@ export class AuthController {
 
 		if (!result.success) {
 			throw new UnauthorizedException(result.message);
-		} 
-		if(result.success){
+		}
+		if (result.success) {
 			res.cookie('auth_token', result.data?.token, {
 				httpOnly: true,
 				secure: true, // only over HTTPS
@@ -108,13 +114,136 @@ export class AuthController {
 				maxAge: 24 * 60 * 60 * 1000, // 1 day
 			});
 			return result;
-		
-	}}
+		}
+	}
+
+	// Unified OTP Endpoints
+	@Post('request-otp')
+	async requestUnifiedOtp(@Body() dto: UnifiedOtpRequestDto) {
+		const result = await this.authService.requestUnifiedOtp(
+			dto.email,
+			dto.phoneNumber,
+			false, // isAdmin = false for user requests
+		);
+
+		if (!result.success) {
+			if (result.statusCode === 404) {
+				throw new UnauthorizedException(result.message);
+			}
+			throw new UnauthorizedException(result.message);
+		}
+
+		return result;
+	}
+
+	@Post('admin/request-otp-unified')
+	async requestAdminUnifiedOtp(@Body() dto: UnifiedOtpRequestDto) {
+		const result = await this.authService.requestUnifiedOtp(
+			dto.email,
+			dto.phoneNumber,
+			true, // isAdmin = true for admin requests
+		);
+
+		if (!result.success) {
+			if (result.statusCode === 404) {
+				throw new UnauthorizedException(result.message);
+			}
+			if (result.statusCode === 403) {
+				throw new UnauthorizedException(result.message);
+			}
+			throw new UnauthorizedException(result.message);
+		}
+
+		return result;
+	}
+
+	@Post('login')
+	async loginWithUnifiedOtp(
+		@Body() dto: UnifiedOtpLoginDto,
+
+		@Res({ passthrough: true }) res: Response,
+		@Req() req: Request,
+	) {
+		const ipAddress = req.ip || req.connection.remoteAddress;
+		const userAgent = req.get('User-Agent');
+
+		const result = await this.authService.loginWithUnifiedOtp(
+			dto.email,
+			dto.phoneNumber,
+			dto.code,
+			ipAddress,
+			userAgent,
+		);
+
+		if (!result.success) {
+			throw new UnauthorizedException(result.message);
+		}
+
+		res.cookie('auth_token', result.data?.token, {
+			httpOnly: true,
+			secure: true, // only over HTTPS
+			sameSite: 'strict', // prevent CSRF
+			maxAge: 24 * 60 * 60 * 1000, // 1 day
+		});
+
+		return result;
+	}
+
+	@Post('admin/login-unified')
+	async adminLoginWithUnifiedOtp(
+		@Body() dto: UnifiedOtpLoginDto,
+
+		@Res({ passthrough: true }) res: Response,
+		@Req() req: Request,
+	) {
+		const ipAddress = req.ip || req.connection.remoteAddress;
+		const userAgent = req.get('User-Agent');
+
+		const result = await this.authService.loginWithUnifiedOtp(
+			dto.email,
+			dto.phoneNumber,
+			dto.code,
+			ipAddress,
+			userAgent,
+		);
+
+		if (!result.success) {
+			throw new UnauthorizedException(result.message);
+		}
+
+		// Additional check for admin role
+		if (
+			!result.data ||
+			!['ADMIN', 'SUPERADMIN'].includes(result.data.user.role)
+		) {
+			throw new UnauthorizedException('Admin privileges required');
+		}
+
+		res.cookie('auth_token', result.data?.token, {
+			httpOnly: true,
+			secure: true, // only over HTTPS
+			sameSite: 'strict', // prevent CSRF
+			maxAge: 24 * 60 * 60 * 1000, // 1 day
+		});
+
+		return result;
+	}
 
 	@Post('logout')
 	@UseGuards(JwtAuthGuard)
-	async logout(@CurrentSession() session: Session) {
-		return this.authService.logout(session.id);
+	async logout(
+		@CurrentSession() session: Session,
+		@Req() request: Request,
+		@Res({ passthrough: true }) res: Response,
+	) {
+		console.log(session)
+		const result = await this.authService.logout(session.id);
+		res.clearCookie('auth_token', {
+			httpOnly: true,
+			secure: true,
+			sameSite: 'strict',
+		});
+		return result;
 	}
 
 	@Delete('logout-all')

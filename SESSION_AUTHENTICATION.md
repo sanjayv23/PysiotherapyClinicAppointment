@@ -68,6 +68,63 @@ DELETE /auth/logout-all
 Authorization: Bearer <jwt-token>
 ```
 
+## Mobile OTP Authentication
+
+### 1. Request Mobile OTP (Admin)
+```
+POST /auth/admin/request-mobile-otp
+{
+  "phoneNumber": "+1234567890"
+}
+```
+
+### 2. Request Mobile OTP (User)
+```
+POST /auth/user/request-mobile-otp
+{
+  "phoneNumber": "+1234567890"
+}
+```
+
+### 3. Login with Mobile OTP (Admin)
+```
+POST /auth/admin/mobile-login
+{
+  "phoneNumber": "+1234567890",
+  "code": "123456"
+}
+```
+
+### 4. Login with Mobile OTP (User)
+```
+POST /auth/user/mobile-login
+{
+  "phoneNumber": "+1234567890",
+  "code": "123456"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "user": {
+      "id": "uuid",
+      "name": "User Name",
+      "email": "user@example.com",
+      "phoneNumber": "+1234567890",
+      "role": "USER"
+    },
+    "token": "jwt-token-here",
+    "sessionId": "session-uuid",
+    "expiresAt": "2024-01-01T12:00:00.000Z"
+  },
+  "statusCode": 200
+}
+```
+
 ## Usage in Frontend
 
 1. **Login Flow:**
@@ -90,7 +147,27 @@ Authorization: Bearer <jwt-token>
    localStorage.setItem('token', data.data.token);
    ```
 
-2. **Making Authenticated Requests:**
+2. **Mobile OTP Login Flow:**
+   ```javascript
+   // 1. Request Mobile OTP
+   await fetch('/auth/user/request-mobile-otp', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ phoneNumber: '+1234567890' })
+   });
+
+   // 2. Login with Mobile OTP
+   const response = await fetch('/auth/user/mobile-login', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ phoneNumber: '+1234567890', code: '123456' })
+   });
+   
+   const data = await response.json();
+   localStorage.setItem('token', data.data.token);
+   ```
+
+3. **Making Authenticated Requests:**
    ```javascript
    const token = localStorage.getItem('token');
    const response = await fetch('/auth/profile', {
@@ -100,7 +177,7 @@ Authorization: Bearer <jwt-token>
    });
    ```
 
-3. **Logout:**
+4. **Logout:**
    ```javascript
    const token = localStorage.getItem('token');
    await fetch('/auth/logout', {
@@ -117,6 +194,16 @@ Authorization: Bearer <jwt-token>
 Add to your `.env` file:
 ```
 JWT_SECRET=your-super-secret-jwt-key-here
+
+# Twilio Configuration for SMS OTP
+TWILIO_ACCOUNT_SID=your_twilio_account_sid
+TWILIO_AUTH_TOKEN=your_twilio_auth_token
+TWILIO_PHONE_NUMBER=your_twilio_phone_number
+
+# OTP Configuration
+OTP_LENGTH=6
+OTP_TTL_SEC=300
+OTP_RESEND_COOLDOWN_SEC=60
 ```
 
 ## Database Schema

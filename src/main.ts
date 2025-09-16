@@ -14,6 +14,7 @@ import {
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import express from 'express';
 
+import cookieParser from 'cookie-parser';
 import { Request, Response } from 'express';
 import bodyParser from 'body-parser';
 
@@ -21,6 +22,8 @@ let cachedServer;
 
 async function createNestServer() {
 	const expressApp = express();
+	expressApp.use(cookieParser());
+	 expressApp.use(bodyParser.urlencoded({ extended: false }));
 	const app = await NestFactory.create<NestExpressApplication>(
 		AppModule,
 		new ExpressAdapter(expressApp),
@@ -34,10 +37,11 @@ async function createNestServer() {
 			transformOptions: { enableImplicitConversion: true },
 		}),
 	);
-	  app.use(bodyParser.urlencoded({ extended: false }));
+	// app.use(bodyParser.urlencoded({ extended: false }));
+	app.use(cookieParser());
 	app.enableCors({
-		origin :['http://localhost:3001'],
-		credentials: true
+		origin: ['http://localhost:3001'],
+		credentials: true,
 	});
 	await app.init();
 	return expressApp;
