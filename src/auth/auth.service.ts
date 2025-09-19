@@ -1,4 +1,7 @@
 import { Injectable } from '@nestjs/common';
+
+import { JwtService } from '@nestjs/jwt';
+
 import { OtpService } from 'src/otp/otp.service';
 import { UserService } from 'src/user/user.service';
 import { Role } from 'src/user/enum/role.enum';
@@ -13,6 +16,7 @@ export class AuthService {
 		private readonly otpService: OtpService,
 		private readonly userService: UserService,
 		private readonly emailService: EmailService,
+
 		private readonly sessionService: SessionService,
 		private readonly smsService: SmsService,
 	) {}
@@ -37,7 +41,9 @@ export class AuthService {
 	}
 
 	async requestUserEmailOtp(email: string) {
+		console.log('email', email);
 		const user = await this.userService.findByEmail(email);
+		console.log('useris', user);
 		if (!user) {
 			return false;
 		}
@@ -92,8 +98,14 @@ export class AuthService {
 	}
 
 	async loginWithOtp(email: string, code: string, ipAddress?: string, userAgent?: string) {
+	async loginWithOtp(
+		email: string,
+		code: string,
+		ipAddress?: string,
+		userAgent?: string,
+	) {
 		const otpResult = await this.verifyEmailOtp(email, code);
-		
+
 		if (!otpResult.data) {
 			return {
 				success: false,
@@ -120,6 +132,7 @@ export class AuthService {
 			ipAddress,
 			userAgent,
 		);
+		
 
 		return {
 			success: true,

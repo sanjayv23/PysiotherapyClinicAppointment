@@ -101,6 +101,7 @@ export class OtpService {
 	}
 
 	async verifyOtp(args: VerifyOtpArgs): Promise<APIResponse<boolean>> {
+		console.log(args)
 		const { to, code, channel } = args;
 		const now = new Date();
 
