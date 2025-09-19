@@ -13,6 +13,7 @@ import { DoctorModule } from './doctor/doctor.module';
 import { SlotModule } from './slot/slot.module';
 import { SessionModule } from './session/session.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
+import { WhatsappApiModule } from './whatsapp_api/whatsapp-api.module';
 // import { SmsService } from './sms/sms.service';
 // import { UserService } from './user/user.service';
 
@@ -23,7 +24,6 @@ import { NotificationModule } from './notification/notification.module';
 import { AppController } from './app.controller';
 import { WhatsappController } from './whatsapp/whatsapp.controller';
 import { WhatsappService } from './whatsapp/whatsapp.service';
-import { WhatsappModule } from './whatsapp/whatsapp.module';
 
 
 @Module({
@@ -35,19 +35,12 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
 		OtpModule,
 		AuthModule,
 		EmailModule,
-<<<<<<< HEAD
 		SmsModule,
 		DoctorModule,
 		SlotModule,
 		SessionModule,
 		WhatsappModule,
-		
-=======
-
-		DoctorModule,
-		SlotModule,
-		SessionModule,
-
+		WhatsappApiModule,
 		PatientDetailsModule,
 		ThrottlerModule.forRoot([{
 			ttl: 60,
@@ -55,9 +48,8 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
 		}]),
 		BillingModule,
 		NotificationModule,
-		WhatsappModule
+		
 
->>>>>>> 2833e9c6b027bb8f10a0e6bf630e8140ca768393
 	],
 	controllers: [NotificationController, AppController, WhatsappController],
 	providers: [WhatsappService],

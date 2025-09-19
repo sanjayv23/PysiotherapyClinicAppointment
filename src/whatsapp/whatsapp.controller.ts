@@ -67,14 +67,15 @@ export class WhatsappController {
 
 			if (user) {
 				const incomingMsg = reqBody.Body.toLowerCase();
+				console.log('Incoming message:', incomingMsg);
 				if (incomingMsg.includes('hi')) {
-                    await this.SmsService.welcometemplate(phoneNumber);
+            	      await this.SmsService.welcometemplate(phoneNumber);
 				} 
-				else if (incomingMsg.includes('book')) {
-					twimlResponse.message(
-						'To book an appointment, please visit: https://your-website.com/book',
-					);
+				else if (incomingMsg.includes('book appointment')) {
+					console.log('Booking appointment for:', phoneNumber);
+					await this.SmsService.bookappointmenttemplate(phoneNumber);
 				}
+				
                 else {
 					twimlResponse.message(
 						"I didn’t understand. Reply 'Hi' to see options.",

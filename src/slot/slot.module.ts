@@ -8,5 +8,6 @@ import { Slot } from './entities/slot.entity';
   imports:[TypeOrmModule.forFeature([Slot])],
   controllers: [SlotController],
   providers: [SlotService],
+  exports: [SlotService],
 })
 export class SlotModule {}

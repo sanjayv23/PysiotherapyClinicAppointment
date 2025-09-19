@@ -124,4 +124,26 @@ export class SmsService implements OnModuleInit {
 			to: `whatsapp:+91${to}`,
 		});
 	}
+
+	async bookappointmenttemplate(to: string) {
+		if (!this.twilioClient) {
+			this.logger.error('Twilio client not initialized. Check your credentials.');
+			return;
+		}
+		
+		// Use your environment variable for the Twilio number to avoid hardcoding
+		const fromNumber = this.configService.get<string>('TWILIO_PHONE_NUMBER');
+
+		return await this.twilioClient.messages.create({
+			contentSid: 'HX1684f51bd2dd5a4a151364130642165a', // your approved template SID
+			contentVariables: JSON.stringify({
+				1: 'Today ',
+				2: '10:00 AM, 25th Dec 2023',
+				3: 'Tomorrow ',
+				4: '10:00 AM, 26th Dec 2023',
+			}),
+			from: `whatsapp:${fromNumber}`,
+			to: `whatsapp:+91${to}`,
+		});
+	}
 }

@@ -98,12 +98,7 @@ export class AuthService {
 	}
 
 	async loginWithOtp(email: string, code: string, ipAddress?: string, userAgent?: string) {
-	async loginWithOtp(
-		email: string,
-		code: string,
-		ipAddress?: string,
-		userAgent?: string,
-	) {
+	
 		const otpResult = await this.verifyEmailOtp(email, code);
 
 		if (!otpResult.data) {
