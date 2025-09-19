@@ -40,8 +40,8 @@ async function createNestServer() {
 	// app.use(bodyParser.urlencoded({ extended: false }));
 	app.use(cookieParser());
 	app.enableCors({
-		origin: ['http://localhost:3001'],
-		credentials: true,
+		origin: ['http://localhost:3000'],
+		credentials: true
 	});
 	await app.init();
 	return expressApp;
@@ -56,8 +56,8 @@ export default async function handler(req: Request, res: Response) {
 
 if (process.env.NODE_ENV !== 'production') {
 	createNestServer().then((app) => {
-		app.listen(3000, () => {
-			console.log('🚀 Server running on http://localhost:3000');
+		app.listen(3001, () => {
+			console.log('🚀 Server running on http://localhost:3001');
 		});
 	});
 }

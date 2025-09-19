@@ -25,6 +25,7 @@ import { CurrentSession } from './decorators/current-session.decorator';
 import { User } from 'src/user/entities/user.entity';
 import { Session } from 'src/session/entities/session.entity';
 import type { Request, Response } from 'express';
+import { Roles } from './decorators/roles.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -109,9 +110,9 @@ export class AuthController {
 		if (result.success) {
 			res.cookie('auth_token', result.data?.token, {
 				httpOnly: true,
-				secure: true, // only over HTTPS
-				sameSite: 'strict', // prevent CSRF
-				maxAge: 24 * 60 * 60 * 1000, // 1 day
+				secure: process.env.NODE_ENV === 'production',
+				sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+				maxAge: 24 * 60 * 60 * 1000,
 			});
 			return result;
 		}
@@ -125,7 +126,7 @@ export class AuthController {
 			dto.phoneNumber,
 			false, // isAdmin = false for user requests
 		);
-
+		console.log(result)
 		if (!result.success) {
 			if (result.statusCode === 404) {
 				throw new UnauthorizedException(result.message);
@@ -181,9 +182,9 @@ export class AuthController {
 
 		res.cookie('auth_token', result.data?.token, {
 			httpOnly: true,
-			secure: true, // only over HTTPS
-			sameSite: 'strict', // prevent CSRF
-			maxAge: 24 * 60 * 60 * 1000, // 1 day
+			secure: process.env.NODE_ENV === 'production',
+			sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+			maxAge: 24 * 60 * 60 * 1000,
 		});
 
 		return result;
@@ -206,24 +207,30 @@ export class AuthController {
 			ipAddress,
 			userAgent,
 		);
-
+		// {
+		//   user: {
+		//     id: '763af6ed-98cc-4bc5-8ced-2f244973d8b7',
+		//     name: 'sanjayan',
+		//     email: 'sanjayansanjay308@gmail.com',
+		//     phoneNumber: '+917339354512',
+		//     role: 'superadmin'
+		//   }
 		if (!result.success) {
 			throw new UnauthorizedException(result.message);
 		}
-
 		// Additional check for admin role
 		if (
 			!result.data ||
-			!['ADMIN', 'SUPERADMIN'].includes(result.data.user.role)
+			!['admin', 'superadmin'].includes(result.data.user.role)
 		) {
 			throw new UnauthorizedException('Admin privileges required');
 		}
 
 		res.cookie('auth_token', result.data?.token, {
 			httpOnly: true,
-			secure: true, // only over HTTPS
-			sameSite: 'strict', // prevent CSRF
-			maxAge: 24 * 60 * 60 * 1000, // 1 day
+			secure: process.env.NODE_ENV === 'production',
+			sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+			maxAge: 24 * 60 * 60 * 1000,
 		});
 
 		return result;
@@ -231,17 +238,21 @@ export class AuthController {
 
 	@Post('logout')
 	@UseGuards(JwtAuthGuard)
+	@Roles('user', 'admin', 'superadmin')
 	async logout(
 		@CurrentSession() session: Session,
-		@Req() request: Request,
 		@Res({ passthrough: true }) res: Response,
 	) {
-		console.log(session)
+		if (!session) {
+			// This safeguard prevents a server error if the session is unexpectedly null.
+			// The guard should prevent this, but it's good practice.
+			throw new UnauthorizedException('No active session found to log out.');
+		}
 		const result = await this.authService.logout(session.id);
 		res.clearCookie('auth_token', {
 			httpOnly: true,
-			secure: true,
-			sameSite: 'strict',
+			secure: process.env.NODE_ENV === 'production', // Use 'true' in production for HTTPS
+			sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
 		});
 		return result;
 	}
@@ -249,6 +260,7 @@ export class AuthController {
 	@Delete('logout-all')
 	@UseGuards(JwtAuthGuard)
 	async logoutAllSessions(@CurrentUser() user: User) {
+		console.log('user', user);
 		return this.authService.logoutAllSessions(user.id);
 	}
 

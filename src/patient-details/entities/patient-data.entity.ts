@@ -40,9 +40,9 @@
 //     @Column({default: "booked"})
 //     status : "submited" | "approved" | "booked" | "completed"
 // }
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn, OneToMany } from "typeorm";
+import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn, OneToMany, ManyToOne } from "typeorm";
 import { AppointmentEntity } from "./appointment.entity";
-
+import { User } from '../../user/entities/user.entity';
 @Entity()
 export class PatientEntity {
   @PrimaryGeneratedColumn('uuid')
@@ -56,6 +56,9 @@ export class PatientEntity {
 
   @Column()
   user: string;   // "new_user" | "existing_user"
+
+  
+
 
   @Column()
   email: string;

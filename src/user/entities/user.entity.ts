@@ -4,6 +4,7 @@ import {
 	Column,
 	CreateDateColumn,
 	UpdateDateColumn,
+	OneToMany,
 } from 'typeorm';
 import {
 	IsEmail,
@@ -13,6 +14,7 @@ import {
 	Length,
 } from 'class-validator';
 import { Role } from '../enum/role.enum';
+import { AppointmentEntity } from 'src/patient-details/entities/appointment.entity';
 
 @Entity('users')
 export class User {
@@ -39,6 +41,17 @@ export class User {
 
 	@Column({ type: 'enum', enum: Role, default: Role.USER })
 	role: Role;
+
+	@OneToMany(() => AppointmentEntity, (appointment) => appointment.user)
+	appointments: AppointmentEntity[];
+
+	@Column({ type: 'date', nullable: true })
+	@IsOptional()
+	bdDate: Date;
+
+	@Column({ nullable: true })
+	@IsOptional()
+	location: string;
 
 	@CreateDateColumn()
 	createdAt: Date;

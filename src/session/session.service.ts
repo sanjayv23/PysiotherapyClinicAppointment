@@ -49,6 +49,7 @@ export class SessionService {
 
 		// Update session with the token
 		savedSession.token = token;
+		console.log('savedSession', savedSession)
 		await this.sessionRepository.save(savedSession);
 
 		this.logger.log(`Session created for user ${user.email} (${savedSession.id})`);
