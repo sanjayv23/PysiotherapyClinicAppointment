@@ -27,7 +27,7 @@ import { UpdatePatientInfo } from './dto/update-patient-info.dto';
 import { plainToInstance } from 'class-transformer';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import  { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
+import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
 import { RolesGuard } from 'src/auth/guards/roles-base-authorization.guard';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { Roles } from 'src/auth/decorators/roles.decorator';
@@ -45,11 +45,11 @@ export class PatientDetailsController {
 	@Post()
 	@UseGuards(JwtAuthGuard, RolesGuard)
 	@Roles('user', 'admin', 'superadmin')
-	@Throttle({default : {limit: 1,ttl:60}})
+	@Throttle({ default: { limit: 1, ttl: 60 } })
 	@UseInterceptors(FileInterceptor('file'))
 	async create(
 		@Body() createPatientInfoDto: CreatePatientInfoDto,
-		@Req() req: Request
+		@Req() req: Request,
 		// @UploadedFile(
 		// 	new ParseFilePipe({
 		// 		validators: [
@@ -65,14 +65,22 @@ export class PatientDetailsController {
 		// console.log('Client IP:', req.ip)
 		// console.log('Client IP:', req.ips)
 		// console.log('Forwarded for:', req.headers['x-forwarded-for']);
-		const patient =await this.data.createPatientDetails(createPatientInfoDto);
-		return {message :"You Successfully Submited Your Conern, Wait for sometime. You may book your appointment after admin approved your appointment", patient}
-		
+		const userId = (req as any).user.id;
+		const patient = await this.data.createPatientDetails(
+			createPatientInfoDto,
+			userId,
+		);
+		return {
+			message:
+				'You Successfully Submited Your Conern, Wait for sometime. You may book your appointment after admin approved your appointment',
+			patient,
+			success: true,
+		};
 	}
 
-	@Get()
+	@Get('admin')
 	@UseGuards(JwtAuthGuard, RolesGuard)
-	@Roles('admin','superadmin')
+	@Roles('admin', 'superadmin')
 	getBookingByDate(@Query('date') date: string) {
 		try {
 			return this.data.getBookingByDate(date);
@@ -80,17 +88,17 @@ export class PatientDetailsController {
 			throw new BadRequestException(error.message);
 		}
 	}
-	
+
 	@Get(':id')
 	@UseGuards(JwtAuthGuard, RolesGuard)
-	@Roles('user','admin','superadmin')
+	@Roles('user', 'admin', 'superadmin')
 	function(@Param('id') id: string) {
 		return this.data.findOne(id);
 	}
-	
+
 	@Patch(':id')
 	@UseGuards(JwtAuthGuard, RolesGuard)
-	@Roles('user','admin','superadmin')
+	@Roles('user', 'admin', 'superadmin')
 	update(
 		@Param('id') id: string,
 		@Body() updatePatientInfo: UpdatePatientInfo,
@@ -105,7 +113,7 @@ export class PatientDetailsController {
 	}
 	@Delete('admin/:id')
 	@UseGuards(JwtAuthGuard, RolesGuard)
-	@Roles('admin','superadmin')
+	@Roles('admin', 'superadmin')
 	delete(@Param('id') id: string) {
 		try {
 			return this.data.delete(id);
@@ -115,11 +123,11 @@ export class PatientDetailsController {
 			);
 		}
 	}
-	
+
 	@Patch('admin/:id')
 	@UseGuards(JwtAuthGuard, RolesGuard)
-	@Roles('admin','superadmin')
-	updateByAdmin(@Param('id') id:string , @Body() dto: UpdatePatientDTOByAdmin ){
-		return this.data.adminUpdate(id, dto)
+	@Roles('admin', 'superadmin')
+	updateByAdmin(@Param('id') id: string, @Body() dto: UpdatePatientDTOByAdmin) {
+		return this.data.adminUpdate(id, dto);
 	}
 }

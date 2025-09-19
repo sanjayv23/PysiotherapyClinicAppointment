@@ -1,24 +1,39 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import {
+	Column,
+	CreateDateColumn,
+	Entity,
+	OneToOne,
+	PrimaryGeneratedColumn,
+	UpdateDateColumn,
+} from 'typeorm';
+import { AppointmentEntity } from 'src/patient-details/entities/appointment.entity';
 
 @Entity()
 export class Slot {
-    @PrimaryGeneratedColumn()
-    id:number;
+	@PrimaryGeneratedColumn('uuid')
+	id: number;
 
-    @Column()
-    timeSlot:string;
+	@Column()
+	slot: string;
 
-    @CreateDateColumn()
-    createdAt: Date;
-  
-    @UpdateDateColumn()
-    updatedAt: Date;
+	@Column()
+	date: Date;
 
-    @Column({default:false})
-    isBooked:boolean;
+	@CreateDateColumn()
+	createdAt: Date;
 
-    
-    constructor(slot: Partial<Slot>){
-        Object.assign(this,slot);
-    }
+	@UpdateDateColumn()
+	updatedAt: Date;
+
+	@Column({ default: false })
+	isBooked: boolean;
+
+	@OneToOne(() => AppointmentEntity, (appointment) => appointment.slot, {
+		nullable: true,
+	})
+	appointment: AppointmentEntity;
+
+	constructor(slot: Partial<Slot>) {
+		Object.assign(this, slot);
+	}
 }

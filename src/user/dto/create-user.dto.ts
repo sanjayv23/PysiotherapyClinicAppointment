@@ -11,7 +11,11 @@ export class CreateUserDto {
     @IsEmail()
     email: string
 
+    @IsString()
+    @IsOptional()
+    bdDate: string
     
-
-    
+    @IsString()
+    @IsOptional()
+    location: string
 }

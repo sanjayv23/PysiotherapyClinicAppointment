@@ -7,6 +7,7 @@ import {
 	Param,
 	Delete,
 	UseGuards,
+	Req,
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -18,7 +19,7 @@ import { RolesGuard } from 'src/auth/guards/roles-base-authorization.guard';
 @Controller('user')
 export class UserController {
 	constructor(private readonly userService: UserService) {}
-
+	
 	@Post()
 	create(@Body() createUserDto: CreateUserDto) {
 		return this.userService.create(createUserDto);
@@ -30,11 +31,13 @@ export class UserController {
 		return this.userService.findAll();
 	}
 	
-	@Get(':id')
+	@Get('me')
 	@UseGuards(JwtAuthGuard, RolesGuard)
 	@Roles( 'user', 'admin', 'superadmin')
-	findOne(@Param('id') id: string) {
-		return this.userService.findOne(id);
+	findOne(@Req() req) {
+		const userId  = req.user.id
+		console.log('userId', userId)
+		return this.userService.findOne(userId);
 	}
 	
 	@Patch(':id')

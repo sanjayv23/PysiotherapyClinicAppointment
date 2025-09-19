@@ -43,10 +43,12 @@ export class SmsService implements OnModuleInit {
 			}
 
 			this.logger.log(`Sending SMS to ${formattedTo} from ${fromNumber}`);
-			
+			console.log("formattedTo",formattedTo)
+			console.log("fromNumber",fromNumber)
+			console.log("message",message)
 			const result = await this.twilioClient.messages.create({
 				body: message,
-				from: fromNumber,
+				from:  process.env.TWILIO_PHONE_NUMBER,
 				to: formattedTo,
 			});
 
@@ -105,6 +107,7 @@ export class SmsService implements OnModuleInit {
 
 	async sendOtpSms(phoneNumber: string, otpCode: string): Promise<boolean> {
 		const message = `Your OTP code is: ${otpCode}. This code will expire in 5 minutes. Do not share this code with anyone.`;
+<<<<<<< Updated upstream
 		return this.sendSms(phoneNumber, message);
 	}
 

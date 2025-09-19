@@ -1,35 +1,52 @@
-import { Column, CreateDateColumn, Entity, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
-import { PatientEntity } from "./patient-data.entity";
+import {
+	Column,
+	CreateDateColumn,
+	Entity,
+	JoinColumn,
+	ManyToOne,
+	OneToOne,
+	PrimaryGeneratedColumn,
+	UpdateDateColumn,
+} from 'typeorm';
+import { PatientEntity } from './patient-data.entity';
 
+import { User } from '../../user/entities/user.entity';
+import { Slot } from 'src/slot/entities/slot.entity';
 @Entity()
 export class AppointmentEntity {
-  @PrimaryGeneratedColumn('uuid')
-  appointment_id: string;
+	@PrimaryGeneratedColumn('uuid')
+	appointment_id: string;
 
-  @ManyToOne(() => PatientEntity, (patient) => patient.appointments, { eager: true })
-  patient: PatientEntity;
+	@ManyToOne(() => PatientEntity, (patient) => patient.appointments, {
+		eager: true,
+	})
+	patient: PatientEntity;
 
-  @Column()
-  concerns: string;
+	@Column()
+	concerns: string;
 
-  @Column()
-  additional_notes: string;
+	@Column()
+	additional_notes: string;
 
-  @Column({ default: "submited" })
-  status: "submited" | "approved" | "booked" | "completed";
+	@Column({ default: 'submited' })
+	status: 'submited' | 'approved' | 'booked' | 'completed';
 
-  @Column({ default: "UNPAID" })
-  payment: "PAID" | "UNPAID";
+	@Column({ default: 'UNPAID' })
+	payment: 'PAID' | 'UNPAID';
 
-  @Column()
-  appointmentDate: Date;
+	@Column()
+	appointmentDate: Date;
 
-  // @Column()
-  // slotNo: string
+	@OneToOne(() => Slot, (slot) => slot.appointment)
+	@JoinColumn()
+	slot: Slot;
+	// Link appointment → user
+	@ManyToOne(() => User, (user) => user.appointments, { onDelete: 'CASCADE' })
+	user: User;
 
-  @CreateDateColumn()
-  createdAt: Date;
+	@CreateDateColumn()
+	createdAt: Date;
 
-  @UpdateDateColumn()
-  updatedAt: Date;
+	@UpdateDateColumn()
+	updatedAt: Date;
 }

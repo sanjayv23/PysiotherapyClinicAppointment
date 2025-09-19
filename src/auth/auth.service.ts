@@ -65,6 +65,7 @@ export class AuthService {
 		return this.otpService.verifyOtp({ to: email, channel: 'email', code });
 	}
 
+<<<<<<<<< Temporary merge branch 1
 	async requestMobileOtp(phoneNumber: string) {
 		const user = await this.userService.findByPhoneNumber(phoneNumber);
 		if (!user) {
@@ -98,7 +99,14 @@ export class AuthService {
 	}
 
 	async loginWithOtp(email: string, code: string, ipAddress?: string, userAgent?: string) {
-	
+=========
+	async loginWithOtp(
+		email: string,
+		code: string,
+		ipAddress?: string,
+		userAgent?: string,
+	) {
+>>>>>>>>> Temporary merge branch 2
 		const otpResult = await this.verifyEmailOtp(email, code);
 
 		if (!otpResult.data) {
@@ -197,6 +205,7 @@ export class AuthService {
 	}
 
 	async logout(sessionId: string) {
+		
 		await this.sessionService.deactivateSession(sessionId);
 		return {
 			success: true,
@@ -218,6 +227,7 @@ export class AuthService {
 
 	// Unified OTP Methods
 	async requestUnifiedOtp(email?: string, phoneNumber?: string, isAdmin: boolean = false) {
+		
 		const contactType = email ? 'email' : 'sms';
 		const contactValue = email || phoneNumber;
 
@@ -260,7 +270,8 @@ export class AuthService {
 		try {
 			const code = await this.otpService.generateOtp({
 				to: contactValue,
-				channel: contactType as 'email' | 'sms',
+				
+				channel: contactType,
 			});
 
 			// Send OTP via appropriate channel
@@ -296,7 +307,8 @@ export class AuthService {
 	}
 
 	async loginWithUnifiedOtp(email?: string, phoneNumber?: string, code?: string, ipAddress?: string, userAgent?: string) {
-		const contactType = email ? 'email' : 'phone';
+	
+		const contactType = email ? 'email' : 'sms';
 		const contactValue = email || phoneNumber;
 
 		if (!contactValue || !code) {
@@ -311,7 +323,7 @@ export class AuthService {
 		// Verify OTP
 		const otpResult = await this.otpService.verifyOtp({
 			to: contactValue,
-			channel: contactType as 'email' | 'sms',
+			channel: contactType,
 			code,
 		});
 

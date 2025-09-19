@@ -13,7 +13,9 @@ export class JwtAuthGuard implements CanActivate {
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
 		const request = context.switchToHttp().getRequest<Request>();
-		const token = this.extractTokenFromHeader(request);
+		const token =
+			this.extractTokenFromHeader(request) ??
+			this.extractTokenFromCookie(request);
 
 		if (!token) {
 			throw new UnauthorizedException('No token provided');
@@ -26,12 +28,12 @@ export class JwtAuthGuard implements CanActivate {
 
 		// Attach user and session to request
 		request['user'] = {
-			id:session.user.id,
+			id: session.user.id,
 			name: session.user.name,
-			role : session.user.role
+			role: session.user.role,
 		};
-		// request['session'] = session;
-		// console.log('session',session)
+		request['session'] = session;
+		// console.log('session is', session);
 		// console.log('request',request['user'])
 		return true;
 	}
@@ -39,5 +41,9 @@ export class JwtAuthGuard implements CanActivate {
 	private extractTokenFromHeader(request: Request): string | undefined {
 		const [type, token] = request.headers.authorization?.split(' ') ?? [];
 		return type === 'Bearer' ? token : undefined;
+	}
+
+	private extractTokenFromCookie(request: Request): string | undefined {
+		return (request as any).cookies?.auth_token;
 	}
 }

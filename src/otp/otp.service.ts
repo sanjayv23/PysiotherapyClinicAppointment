@@ -36,6 +36,7 @@ export class OtpService {
 	) {}
 
 	async generateOtp(args: GenerateOtpArgs): Promise<string> {
+		
 		const {
 			to,
 			channel,
@@ -45,7 +46,7 @@ export class OtpService {
 				'OTP_RESEND_COOLDOWN_SEC',
 			),
 		} = args;
-
+		
 		const now = new Date();
 		const coolDownSince = new Date(now.getTime() - resendCooldownSec * 1000);
 
