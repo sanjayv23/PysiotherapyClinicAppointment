@@ -8,7 +8,3 @@ import { SmsService } from './sms.service';
 	exports: [SmsService],
 })
 export class SmsModule {}
-<<<<<<< Updated upstream
-=======
-
->>>>>>> Stashed changes

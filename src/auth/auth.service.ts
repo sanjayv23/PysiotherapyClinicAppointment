@@ -210,7 +210,7 @@ export class AuthService {
 
 	// Unified OTP Methods
 	async requestUnifiedOtp(email?: string, phoneNumber?: string, isAdmin: boolean = false) {
-		const contactType = email ? 'email' : 'phone';
+		const contactType = email ? 'email' : 'sms';
 		const contactValue = email || phoneNumber;
 
 		if (!contactValue) {

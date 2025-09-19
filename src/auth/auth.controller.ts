@@ -13,14 +13,8 @@ import { AuthService } from './auth.service';
 import { RequestAdminOtpDto } from './dto/request-admin-otp.dto';
 import { RequestUserOtpDto } from './dto/request-user-otp.dto';
 import { AdminLoginDto } from './dto/admin-login.dto';
-<<<<<<< Updated upstream
-import { RequestMobileOtpDto } from './dto/request-mobile-otp.dto';
-import { RequestAdminMobileOtpDto } from './dto/request-admin-mobile-otp.dto';
-import { MobileLoginDto } from './dto/mobile-login.dto';
-=======
 import { UnifiedOtpRequestDto } from './dto/unified-otp-request.dto';
 import { UnifiedOtpLoginDto } from './dto/unified-otp-login.dto';
->>>>>>> Stashed changes
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { CurrentSession } from './decorators/current-session.decorator';
@@ -106,31 +100,6 @@ export class AuthController {
 		return result;
 	}
 
-<<<<<<< Updated upstream
-	@Post('admin/request-mobile-otp')
-	async requestAdminMobileOtp(@Body() dto: RequestAdminMobileOtpDto) {
-		const ok = await this.authService.requestAdminMobileOtp(dto.phoneNumber);
-		if (!ok) {
-			this.logger.error(`Unauthorized mobile OTP request for phone: ${dto.phoneNumber}`);
-			throw new UnauthorizedException('Phone number is not registered as admin/superadmin');
-		}
-		return { message: 'Mobile OTP sent' };
-	}
-
-	@Post('user/request-mobile-otp')
-	async requestUserMobileOtp(@Body() dto: RequestMobileOtpDto) {
-		const ok = await this.authService.requestMobileOtp(dto.phoneNumber);
-		if (!ok) {
-			this.logger.error(`Mobile OTP request failed for phone: ${dto.phoneNumber}`);
-			throw new UnauthorizedException('Phone number not found');
-		}
-		return { message: 'Mobile OTP sent' };
-	}
-
-	@Post('admin/mobile-login')
-	async adminMobileLogin(
-		@Body() dto: MobileLoginDto,
-=======
 	// Unified OTP Endpoints
 	@Post('request-otp')
 	async requestUnifiedOtp(@Body() dto: UnifiedOtpRequestDto) {
@@ -174,18 +143,13 @@ export class AuthController {
 	@Post('login')
 	async loginWithUnifiedOtp(
 		@Body() dto: UnifiedOtpLoginDto,
->>>>>>> Stashed changes
 		@Req() req: Request,
 	) {
 		const ipAddress = req.ip || req.connection.remoteAddress;
 		const userAgent = req.get('User-Agent');
 
-<<<<<<< Updated upstream
-		const result = await this.authService.loginWithMobileOtp(
-=======
 		const result = await this.authService.loginWithUnifiedOtp(
 			dto.email,
->>>>>>> Stashed changes
 			dto.phoneNumber,
 			dto.code,
 			ipAddress,
@@ -199,26 +163,16 @@ export class AuthController {
 		return result;
 	}
 
-<<<<<<< Updated upstream
-	@Post('user/mobile-login')
-	async userMobileLogin(
-		@Body() dto: MobileLoginDto,
-=======
 	@Post('admin/login-unified')
 	async adminLoginWithUnifiedOtp(
 		@Body() dto: UnifiedOtpLoginDto,
->>>>>>> Stashed changes
 		@Req() req: Request,
 	) {
 		const ipAddress = req.ip || req.connection.remoteAddress;
 		const userAgent = req.get('User-Agent');
 
-<<<<<<< Updated upstream
-		const result = await this.authService.loginWithMobileOtp(
-=======
 		const result = await this.authService.loginWithUnifiedOtp(
 			dto.email,
->>>>>>> Stashed changes
 			dto.phoneNumber,
 			dto.code,
 			ipAddress,
@@ -229,14 +183,11 @@ export class AuthController {
 			throw new UnauthorizedException(result.message);
 		}
 
-<<<<<<< Updated upstream
-=======
 		// Additional check for admin role
 		if (!result.data || !['ADMIN', 'SUPERADMIN'].includes(result.data.user.role)) {
 			throw new UnauthorizedException('Admin privileges required');
 		}
 
->>>>>>> Stashed changes
 		return result;
 	}
 

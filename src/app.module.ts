@@ -10,6 +10,9 @@ import { SmsModule } from './sms/sms.module';
 import { DoctorModule } from './doctor/doctor.module';
 import { SlotModule } from './slot/slot.module';
 import { SessionModule } from './session/session.module';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
+// import { SmsService } from './sms/sms.service';
+// import { UserService } from './user/user.service';
 
 @Module({
 	imports: [
@@ -24,6 +27,8 @@ import { SessionModule } from './session/session.module';
 		DoctorModule,
 		SlotModule,
 		SessionModule,
+		WhatsappModule,
+		
 	],
 	controllers: [],
 	providers: [],
