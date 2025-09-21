@@ -191,9 +191,26 @@ export class PatientDetailsService {
 		Object.assign(patient, dto);
 		return this.appointmentRepo.save(patient);
 	}
-	// async getAppointmentData(id:string){
-	// 	try {
-	// 		const appointment = await this.appointmentRepo.findOne({
-	// 			where: { }})
-	// }
+	async cancelBooking(id: string) {
+		try {
+			const patient = await this.appointmentRepo.findOne({
+				where: { appointment_id: id },
+			});
+			await this.appointmentRepo.delete({
+				appointment_id: patient?.appointment_id,
+			});
+			await this.patientRepo.delete({
+				patient_id: patient?.patient.patient_id,
+			});
+			await this.slotRepo.update(
+					{ slot: patient?.slot.slot }, // condition
+					{
+						isBooked: false,
+					}
+				)
+			return {message: "Patient cancelled their appointment successfully"}
+		} catch (error) {
+			throw new BadRequestException(error.message);
+		}
+	}
 }

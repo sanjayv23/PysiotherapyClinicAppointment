@@ -126,7 +126,7 @@ export class AuthController {
 			dto.phoneNumber,
 			false, // isAdmin = false for user requests
 		);
-		console.log(result)
+		console.log(result);
 		if (!result.success) {
 			if (result.statusCode === 404) {
 				throw new UnauthorizedException(result.message);
@@ -281,5 +281,11 @@ export class AuthController {
 			},
 			statusCode: 200,
 		};
+	}
+	@UseGuards(JwtAuthGuard)
+	@Get('verify-token')
+	verifyToken(@Req() req: Request) {
+		// JwtAuthGuard already attaches user to request
+		return { valid: true, user: req['user'] };
 	}
 }

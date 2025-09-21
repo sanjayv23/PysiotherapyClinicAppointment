@@ -25,7 +25,7 @@ export class JwtAuthGuard implements CanActivate {
 		if (!session) {
 			throw new UnauthorizedException('Invalid or expired session');
 		}
-
+		
 		// Attach user and session to request
 		request['user'] = {
 			id: session.user.id,

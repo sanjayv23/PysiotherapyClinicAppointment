@@ -130,4 +130,11 @@ export class PatientDetailsController {
 	updateByAdmin(@Param('id') id: string, @Body() dto: UpdatePatientDTOByAdmin) {
 		return this.data.adminUpdate(id, dto);
 	}
+
+	@Delete('cancel/:id')
+	@UseGuards(JwtAuthGuard,RolesGuard)
+	@Roles('user','admin','superadmin')
+	cancelBooking(@Param('id') id:string){
+		return this.data.cancelBooking(id)
+	}
 }

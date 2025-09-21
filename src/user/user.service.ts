@@ -18,15 +18,49 @@ export class UserService {
 		private readonly userRepository: Repository<User>,
 		private readonly entityManager: EntityManager,
 	) {}
+	async isValidDate(dateString: string) {
+		// Regex for yyyy-mm-dd
+		const regex = /^\d{4}-\d{2}-\d{2}$/;
+		if (!regex.test(dateString)) {
+			return false;
+		}
+
+		const date = new Date(dateString);
+		const timestamp = date.getTime();
+
+		if (isNaN(timestamp)) {
+			return false; // invalid date (like 2025-13-40)
+		}
+
+		// Ensure the input matches after parsing (e.g., 2025-02-30 → invalid)
+		const [year, month, day] = dateString.split('-').map(Number);
+		return (
+			date.getUTCFullYear() === year &&
+			date.getUTCMonth() + 1 === month &&
+			date.getUTCDate() === day
+		);
+	}
 
 	async create(createUserDto: CreateUserDto) {
 		const existingUser = await this.userRepository.findOne({
-			where: { phoneNumber: createUserDto.phoneNumber },
+			where: [
+				{ phoneNumber: createUserDto.phoneNumber },
+				{ email: createUserDto.email },
+			],
 		});
-		if (existingUser) {
-			throw new BadRequestException('Phone Number already registered');
+		if(! await this.isValidDate(createUserDto.bdDate)){
+			throw new BadRequestException('Date should be in yyyy-mm-dd format');
 		}
-		console.log('creating user');
+
+		if (existingUser) {
+			if (existingUser.phoneNumber === createUserDto.phoneNumber) {
+				throw new BadRequestException('Phone number already registered');
+			}
+			if (existingUser.email === createUserDto.email) {
+				throw new BadRequestException('Email already registered');
+			}
+		}
+
 		const payload = this.userRepository.create(createUserDto);
 		await this.userRepository.save(payload);
 		return { message: 'user details is registered', payload };

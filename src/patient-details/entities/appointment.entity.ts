@@ -37,11 +37,11 @@ export class AppointmentEntity {
 	@Column()
 	appointmentDate: Date;
 
-	@OneToOne(() => Slot, (slot) => slot.appointment)
+	@OneToOne(() => Slot, (slot) => slot.appointment,{ eager: true })
 	@JoinColumn()
 	slot: Slot;
 	// Link appointment → user
-	@ManyToOne(() => User, (user) => user.appointments, { onDelete: 'CASCADE' })
+	@ManyToOne(() => User, (user) => user.appointments, { onDelete: 'CASCADE',eager: true })
 	user: User;
 
 	@CreateDateColumn()
