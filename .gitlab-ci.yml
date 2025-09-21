@@ -12,17 +12,20 @@ build:
   services:
     - docker:dind
   script:
-    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER $CI_REGISTRY --password-stdin
-    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA .
-    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+    # Docker login to GitLab registry
+    - echo $CI_BACKEND_REGISTRY_PASSWORD | docker login -u $CI_BACKEND_REGISTRY_USER $CI_REGISTRY --password-stdin
+    # Build backend Docker image
+    - docker build -t $CI_BACKEND_REGISTRY_IMAGE:$CI_COMMIT_SHA .
+    # Push image to GitLab registry
+    - docker push $CI_BACKEND_REGISTRY_IMAGE:$CI_COMMIT_SHA
   only:
-    - sanjayan  # or your branch
+    - sanjayan  # your branch
 
 deploy:
   stage: deploy
   image: curlimages/curl:latest
   script:
-    - echo "Triggering Render Deploy..."
-    - curl -X POST "https://api.render.com/deploy/$RENDER_SERVICE_ID?key=$RENDER_API_KEY"
+    - echo "Triggering Render backend deploy..."
+    - curl -X POST "https://api.render.com/deploy/$BACKEND_RENDER_SERVICE_ID?key=$BACKEND_RENDER_API_KEY"
   only:
     - sanjayan
