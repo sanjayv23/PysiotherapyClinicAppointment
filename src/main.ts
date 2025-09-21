@@ -43,7 +43,7 @@ async function createNestServer() {
 	// app.use(bodyParser.urlencoded({ extended: false }));
 	app.use(cookieParser());
 	app.enableCors({
-		origin: ['http://localhost:3000'],
+		origin: ['http://localhost:3000','https://clinic-appointment-booking-frontend.onrender.com'],
 		credentials: true
 	});
 	await app.init();
