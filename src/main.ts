@@ -1,3 +1,11 @@
+import * as nodeCrypto from 'crypto';
+// polyfills.ts
+// import { randomUUID } from "crypto";
+// (global as any).crypto = { randomUUID };
+
+// make Node's crypto available globally (for libs like @nestjs/typeorm)
+
+//(globalThis as any).crypto = nodeCrypto;
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -18,7 +26,7 @@ let cachedServer: any;
 async function createNestServer() {
 	const expressApp = express();
 	expressApp.use(cookieParser());
-	 expressApp.use(bodyParser.urlencoded({ extended: false }));
+	expressApp.use(bodyParser.urlencoded({ extended: false }));
 	const app = await NestFactory.create<NestExpressApplication>(
 		AppModule,
 		new ExpressAdapter(expressApp),
@@ -35,8 +43,12 @@ async function createNestServer() {
 	// app.use(bodyParser.urlencoded({ extended: false }));
 	app.use(cookieParser());
 	app.enableCors({
-		origin: ['http://localhost:3000'],
-		credentials: true
+		origin: [
+			'https://clinic-appointment-booking-frontend.onrender.com',"http://localhost:3000"
+		],
+		credentials: true,
+		methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
+		allowedHeaders: ['Content-Type', 'Authorization'],
 	});
 	await app.init();
 	return expressApp;

@@ -327,6 +327,7 @@ export class AuthService {
 		});
 
 		if (!otpResult.data) {
+			console.error('OTP verification failed:', otpResult.message)
 			return {
 				success: false,
 				message: otpResult.message,

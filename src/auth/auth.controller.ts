@@ -111,9 +111,10 @@ export class AuthController {
 		if (result.success) {
 			res.cookie('auth_token', result.data?.token, {
 				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+				secure: true,
+				sameSite: 'none',
 				maxAge: 24 * 60 * 60 * 1000,
+				domain:".onrender.com"
 			});
 			return result;
 		
@@ -149,7 +150,7 @@ export class AuthController {
 			dto.phoneNumber,
 			false, // isAdmin = false for user requests
 		);
-		console.log(result)
+		console.log(result);
 		if (!result.success) {
 			if (result.statusCode === 404) {
 				throw new UnauthorizedException(result.message);
@@ -205,9 +206,11 @@ export class AuthController {
 
 		res.cookie('auth_token', result.data?.token, {
 			httpOnly: true,
-			secure: process.env.NODE_ENV === 'production',
-			sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+			secure: true,
+			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
+			domain:".onrender.com",
+			path : '/'
 		});
 
 		return result;
@@ -253,9 +256,11 @@ export class AuthController {
 
 		res.cookie('auth_token', result.data?.token, {
 			httpOnly: true,
-			secure: process.env.NODE_ENV === 'production',
-			sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+			secure: true,
+			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
+			domain:".onrender.com",
+			path:'/'
 		});
 
 		return result;
@@ -276,8 +281,8 @@ export class AuthController {
 		const result = await this.authService.logout(session.id);
 		res.clearCookie('auth_token', {
 			httpOnly: true,
-			secure: process.env.NODE_ENV === 'production', // Use 'true' in production for HTTPS
-			sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+			secure: true, // Use 'true' in production for HTTPS
+			sameSite: 'none',
 		});
 		return result;
 	}
@@ -306,5 +311,11 @@ export class AuthController {
 			},
 			statusCode: 200,
 		};
+	}
+	@UseGuards(JwtAuthGuard)
+	@Get('verify-token')
+	verifyToken(@Req() req: Request) {
+		// JwtAuthGuard already attaches user to request
+		return { valid: true, user: req['user'] };
 	}
 }
