@@ -185,6 +185,7 @@ export class AuthController {
 			secure: true,
 			sameSite: 'none' ,
 			maxAge: 24 * 60 * 60 * 1000,
+			
 		});
 
 		return result;
@@ -228,8 +229,8 @@ export class AuthController {
 
 		res.cookie('auth_token', result.data?.token, {
 			httpOnly: true,
-			secure: process.env.NODE_ENV === 'production',
-			sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+			secure: true,
+			sameSite:"none",
 			maxAge: 24 * 60 * 60 * 1000,
 		});
 
@@ -251,8 +252,8 @@ export class AuthController {
 		const result = await this.authService.logout(session.id);
 		res.clearCookie('auth_token', {
 			httpOnly: true,
-			secure: process.env.NODE_ENV === 'production', // Use 'true' in production for HTTPS
-			sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+			secure: true, // Use 'true' in production for HTTPS
+			sameSite:'none',
 		});
 		return result;
 	}

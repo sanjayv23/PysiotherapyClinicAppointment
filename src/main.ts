@@ -26,7 +26,7 @@ let cachedServer;
 async function createNestServer() {
 	const expressApp = express();
 	expressApp.use(cookieParser());
-	 expressApp.use(bodyParser.urlencoded({ extended: false }));
+	expressApp.use(bodyParser.urlencoded({ extended: false }));
 	const app = await NestFactory.create<NestExpressApplication>(
 		AppModule,
 		new ExpressAdapter(expressApp),
@@ -43,8 +43,13 @@ async function createNestServer() {
 	// app.use(bodyParser.urlencoded({ extended: false }));
 	app.use(cookieParser());
 	app.enableCors({
-		origin: ['http://localhost:3000','https://clinic-appointment-booking-frontend.onrender.com'],
-		credentials: true
+		origin: [
+			'http://localhost:3000',
+			'https://clinic-appointment-booking-frontend.onrender.com',
+		],
+		credentials: true,
+		methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
+		allowedHeaders: ['Content-Type', 'Authorization'],
 	});
 	await app.init();
 	return expressApp;
