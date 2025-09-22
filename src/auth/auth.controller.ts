@@ -113,7 +113,7 @@ export class AuthController {
 				secure: true,
 				sameSite: 'none',
 				maxAge: 24 * 60 * 60 * 1000,
-				partitioned: true,
+				domain:".onrender.com"
 			});
 			return result;
 		}
@@ -186,7 +186,7 @@ export class AuthController {
 			secure: true,
 			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
-			partitioned: true,
+			domain:".onrender.com"
 		});
 		const setCookieHeader = res.getHeader('Set-Cookie');
 
@@ -248,7 +248,8 @@ export class AuthController {
 			secure: true,
 			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
-			partitioned: true,
+			domain:".onrender.com",
+			path:'/'
 		});
 
 		return result;
@@ -271,6 +272,8 @@ export class AuthController {
 			httpOnly: true,
 			secure: true, // Use 'true' in production for HTTPS
 			sameSite: 'none',
+			domain:".onrender.com",
+			path:'/'
 		});
 		return result;
 	}
