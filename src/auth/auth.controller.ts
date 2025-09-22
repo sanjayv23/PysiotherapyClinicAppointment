@@ -110,9 +110,10 @@ export class AuthController {
 		if (result.success) {
 			res.cookie('auth_token', result.data?.token, {
 				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+				secure: true,
+				sameSite: 'none',
 				maxAge: 24 * 60 * 60 * 1000,
+				partitioned: true,
 			});
 			return result;
 		}
@@ -183,10 +184,25 @@ export class AuthController {
 		res.cookie('auth_token', result.data?.token, {
 			httpOnly: true,
 			secure: true,
-			sameSite: 'none' ,
+			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
-			
+			partitioned: true,
 		});
+		const setCookieHeader = res.getHeader('Set-Cookie');
+
+		// 3️⃣ Check if "Partitioned" is missing → overwrite manually
+		if (setCookieHeader) {
+			const cookieStr = Array.isArray(setCookieHeader)
+				? setCookieHeader.join('; ')
+				: setCookieHeader.toString();
+
+			if (!cookieStr.includes('Partitioned')) {
+				res.setHeader(
+					'Set-Cookie',
+					`auth_token=${result.data?.token}; HttpOnly; Secure; SameSite=None; Partitioned; Path=/; Max-Age=86400`,
+				);
+			}
+		}
 
 		return result;
 	}
@@ -230,8 +246,9 @@ export class AuthController {
 		res.cookie('auth_token', result.data?.token, {
 			httpOnly: true,
 			secure: true,
-			sameSite:"none",
+			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
+			partitioned: true,
 		});
 
 		return result;
@@ -253,7 +270,7 @@ export class AuthController {
 		res.clearCookie('auth_token', {
 			httpOnly: true,
 			secure: true, // Use 'true' in production for HTTPS
-			sameSite:'none',
+			sameSite: 'none',
 		});
 		return result;
 	}
