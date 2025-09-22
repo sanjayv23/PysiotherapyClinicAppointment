@@ -65,7 +65,7 @@ export class AuthService {
 		return this.otpService.verifyOtp({ to: email, channel: 'email', code });
 	}
 
-<<<<<<<<< Temporary merge branch 1
+
 	async requestMobileOtp(phoneNumber: string) {
 		const user = await this.userService.findByPhoneNumber(phoneNumber);
 		if (!user) {
@@ -98,15 +98,14 @@ export class AuthService {
 		return this.otpService.verifyOtp({ to: phoneNumber, channel: 'sms', code });
 	}
 
-	async loginWithOtp(email: string, code: string, ipAddress?: string, userAgent?: string) {
-=========
+	
 	async loginWithOtp(
 		email: string,
 		code: string,
 		ipAddress?: string,
 		userAgent?: string,
 	) {
->>>>>>>>> Temporary merge branch 2
+
 		const otpResult = await this.verifyEmailOtp(email, code);
 
 		if (!otpResult.data) {

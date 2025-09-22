@@ -14,6 +14,7 @@ import type { CreatePatientInfoDto } from './dto/create-patient-info.dto';
 import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
 import { TwilioService } from 'src/notification/twilio.service';
 import { Slot } from 'src/slot/entities/slot.entity';
+import dayjs from 'dayjs';
 
 @Injectable()
 export class PatientDetailsService {
@@ -190,6 +191,153 @@ export class PatientDetailsService {
 		}
 		Object.assign(patient, dto);
 		return this.appointmentRepo.save(patient);
+	}
+	/** Cancel appointment by appointment ID */
+	async cancelAppointment(appointmentId: string, userId: string) {
+		return this.entityManager.transaction(
+			async (transactionalEntityManager) => {
+				try {
+					// Step 1: Find the appointment
+					const appointment = await transactionalEntityManager.findOne(
+						AppointmentEntity,
+						{
+							where: { 
+								appointment_id: appointmentId,
+								user: { id: userId } // Ensure user can only cancel their own appointments
+							},
+							relations: ['slot', 'patient']
+						}
+					);
+
+					if (!appointment) {
+						throw new NotFoundException(
+							'Appointment not found or you do not have permission to cancel this appointment.',
+						);
+					}
+
+					// Step 2: Check if appointment can be cancelled
+					if (appointment.status === 'completed') {
+						throw new BadRequestException(
+							'Cannot cancel a completed appointment.',
+						);
+					}
+
+					// Step 3: Update appointment status to cancelled
+					appointment.status = 'cancelled';
+					await transactionalEntityManager.save(AppointmentEntity, appointment);
+
+					// Step 4: Free up the slot
+					if (appointment.slot) {
+						appointment.slot.isBooked = false;
+						await transactionalEntityManager.save(Slot, appointment.slot);
+					}
+
+					return {
+						success: true,
+						message: `Appointment for ${appointment.patient.name} on ${appointment.appointmentDate.toDateString()} at ${appointment.slot?.slot} has been cancelled successfully.`,
+						appointmentId: appointment.appointment_id,
+						patientName: appointment.patient.name,
+						appointmentDate: appointment.appointmentDate,
+						slot: appointment.slot?.slot
+					};
+				} catch (error) {
+					if (error instanceof HttpException) throw error;
+					throw new InternalServerErrorException(
+						'Failed to cancel appointment',
+					);
+				}
+			},
+		);
+	}
+
+	/** Get user's appointments for cancellation */
+	async getUserAppointments(userId: string) {
+		try {
+			const appointments = await this.appointmentRepo.find({
+				where: { 
+					user: { id: userId },
+					status: 'booked' // Only show booked appointments that can be cancelled
+				},
+				relations: ['patient', 'slot'],
+				select: {
+					appointment_id: true,
+					appointmentDate: true,
+					status: true,
+					concerns: true,
+					patient: {
+						name: true,
+						phone_number: true,
+					},
+					slot: {
+						slot: true,
+					},
+				},
+				order: { appointmentDate: 'ASC' },
+			});
+
+			return appointments;
+		} catch (error) {
+			throw new InternalServerErrorException('Failed to fetch user appointments');
+		}
+	}
+
+	/** Get appointment details by ID for validation */
+	async getAppointmentById(appointmentId: string, userId: string) {
+		try {
+			const appointment = await this.appointmentRepo.findOne({
+				where: { 
+					appointment_id: appointmentId,
+					user: { id: userId }
+				},
+				relations: ['patient', 'slot'],
+				select: {
+					appointment_id: true,
+					appointmentDate: true,
+					status: true,
+					concerns: true,
+					patient: {
+						name: true,
+						phone_number: true,
+					},
+					slot: {
+						slot: true,
+					},
+				},
+			});
+
+			return appointment;
+		} catch (error) {
+			throw new InternalServerErrorException('Failed to fetch appointment details');
+		}
+	}
+
+	/**
+	 * Get available appointment dates for the next N days.
+	 * A date is considered available if it has at least one unbooked slot.
+	 * @param days The number of days to check from today.
+	 * @returns A promise that resolves to an array of date strings in 'YYYY-MM-DD' format.
+	 */
+	async getAvailableDatesForNextDays(days: number): Promise<string[]> {
+		const availableDates: string[] = [];
+		const today = dayjs().startOf('day');
+
+		for (let i = 0; i < days; i++) {
+			const currentDate = today.add(i, 'day');
+			const startOfDay = currentDate.toDate();
+			const endOfDay = currentDate.endOf('day').toDate();
+
+			const availableSlot = await this.slotRepo.findOne({
+				where: {
+					date: Between(startOfDay, endOfDay),
+					isBooked: false,
+				},
+			});
+
+			if (availableSlot) {
+				availableDates.push(currentDate.format('YYYY-MM-DD'));
+			}
+		}
+		return availableDates;
 	}
 	// async getAppointmentData(id:string){
 	// 	try {

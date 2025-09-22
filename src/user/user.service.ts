@@ -115,4 +115,36 @@ export class UserService {
 		});
 		return this.userRepository.save(createAdmin);
 	}
+
+	
+	
+	  async updateConversationState(
+		phoneNumber: string,
+		updates: Partial<User>,
+	  ): Promise<User> {
+		const user = await this.findByPhoneNumber(phoneNumber);
+		if (!user) throw new Error('User not found');
+	
+		Object.assign(user, updates);
+		return this.userRepository.save(user);
+	  }
+	
+	  async getConversationState(phoneNumber: string): Promise<Partial<User>> {
+		const user = await this.findByPhoneNumber(phoneNumber);
+		if (!user) throw new Error('User not found');
+		return {
+		  currentConcern: user.currentConcern,
+		  currentAppointmentDate: user.currentAppointmentDate,
+		  currentSlot: user.currentSlot,
+		};
+	  }
+	
+	  async clearConversationState(phoneNumber: string): Promise<User> {
+		return this.updateConversationState(phoneNumber, {
+		  currentConcern: null,
+		  currentAppointmentDate: null,
+		  currentSlot: null,
+		});
+	  }
+
 }

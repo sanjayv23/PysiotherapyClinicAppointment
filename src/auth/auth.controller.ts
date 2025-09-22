@@ -15,14 +15,11 @@ import { AuthService } from './auth.service';
 import { RequestAdminOtpDto } from './dto/request-admin-otp.dto';
 import { RequestUserOtpDto } from './dto/request-user-otp.dto';
 import { AdminLoginDto } from './dto/admin-login.dto';
-<<<<<<< Updated upstream
 import { RequestMobileOtpDto } from './dto/request-mobile-otp.dto';
 import { RequestAdminMobileOtpDto } from './dto/request-admin-mobile-otp.dto';
 import { MobileLoginDto } from './dto/mobile-login.dto';
-=======
 import { UnifiedOtpRequestDto } from './dto/unified-otp-request.dto';
 import { UnifiedOtpLoginDto } from './dto/unified-otp-login.dto';
->>>>>>> Stashed changes
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { CurrentSession } from './decorators/current-session.decorator';
@@ -122,7 +119,7 @@ export class AuthController {
 		
 	}}
 
-<<<<<<< Updated upstream
+
 	@Post('admin/request-mobile-otp')
 	async requestAdminMobileOtp(@Body() dto: RequestAdminMobileOtpDto) {
 		const ok = await this.authService.requestAdminMobileOtp(dto.phoneNumber);
@@ -143,10 +140,7 @@ export class AuthController {
 		return { message: 'Mobile OTP sent' };
 	}
 
-	@Post('admin/mobile-login')
-	async adminMobileLogin(
-		@Body() dto: MobileLoginDto,
-=======
+	
 	// Unified OTP Endpoints
 	@Post('request-otp')
 	async requestUnifiedOtp(@Body() dto: UnifiedOtpRequestDto) {
@@ -248,8 +242,7 @@ export class AuthController {
 			throw new UnauthorizedException(result.message);
 		}
 
-<<<<<<< Updated upstream
-=======
+
 		// Additional check for admin role
 		if (
 			!result.data ||

@@ -8,11 +8,10 @@ import { SeedModule } from './seed/seed.module';
 import { OtpModule } from './otp/otp.module';
 import { AuthModule } from './auth/auth.module';
 import { EmailModule } from './email/email.module';
-<<<<<<<<< Temporary merge branch 1
-import { SmsModule } from './sms/sms.module';
-=========
 
->>>>>>>>> Temporary merge branch 2
+import { SmsModule } from './sms/sms.module';
+
+
 import { DoctorModule } from './doctor/doctor.module';
 import { SlotModule } from './slot/slot.module';
 import { SessionModule } from './session/session.module';
@@ -39,7 +38,6 @@ import { WhatsappService } from './whatsapp/whatsapp.service';
 		OtpModule,
 		AuthModule,
 		EmailModule,
-<<<<<<<<< Temporary merge branch 1
 		SmsModule,
 		DoctorModule,
 		SlotModule,

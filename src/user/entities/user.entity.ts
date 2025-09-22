@@ -59,6 +59,15 @@ export class User {
 	@UpdateDateColumn()
 	updatedAt: Date;
 
+	@Column({ type: 'varchar', nullable: true })
+  currentConcern: string | null;
+
+	@Column({ type: 'varchar', nullable: true })
+	currentAppointmentDate: string | null	;
+
+	@Column({ type: 'varchar', nullable: true })
+	currentSlot: string | null;
+
 	constructor(partial: Partial<User>) {
 		Object.assign(this, partial);
 	}
