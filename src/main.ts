@@ -25,29 +25,29 @@ let cachedServer;
 
 async function createNestServer() {
 	let loggerService: LoggerService | null = null;
-	
+
 	try {
 		const expressApp = express();
 		expressApp.use(cookieParser());
 		expressApp.use(bodyParser.urlencoded({ extended: false }));
-		
+
 		const app = await NestFactory.create<NestExpressApplication>(
 			AppModule,
 			new ExpressAdapter(expressApp),
 		);
-		
+
 		// Get logger service from the app context
 		loggerService = app.get(LoggerService);
-		
+
 		loggerService?.info('Application initialization started', {
 			nodeEnv: process.env.NODE_ENV,
 			nodeVersion: process.version,
 			platform: process.platform,
 			architecture: process.arch,
 		});
-		
+
 		app.set('trust proxy', 1);
-		
+
 		app.useGlobalPipes(
 			new ValidationPipe({
 				whitelist: true,
@@ -56,34 +56,34 @@ async function createNestServer() {
 				transformOptions: { enableImplicitConversion: true },
 			}),
 		);
-		
+
 		app.use(cookieParser());
-		
+
 		const corsOrigins = [
 			'https://clinic-appointment-booking-frontend.onrender.com',
-			'http://localhost:3000'
+			'http://localhost:3000',
 		];
-		
+
 		app.enableCors({
 			origin: corsOrigins,
 			credentials: true,
 			methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
 			allowedHeaders: ['Content-Type', 'Authorization'],
 		});
-		
+
 		loggerService?.info('CORS configuration applied', {
 			allowedOrigins: corsOrigins,
 			credentials: true,
 		});
-		
+
 		await app.init();
-		
+
 		loggerService?.info('NestJS application initialized successfully', {
 			validationPipe: 'enabled',
 			cors: 'enabled',
 			trustProxy: 'enabled',
 		});
-		
+
 		return { expressApp, loggerService: loggerService! };
 	} catch (error) {
 		if (loggerService) {
@@ -110,7 +110,7 @@ export default async function handler(req: Request, res: Response) {
 if (process.env.NODE_ENV !== 'production') {
 	createNestServer().then(({ expressApp, loggerService }) => {
 		const port = 3001;
-		
+
 		expressApp.listen(port, () => {
 			loggerService.info('Development server started successfully', {
 				port,
@@ -119,13 +119,13 @@ if (process.env.NODE_ENV !== 'production') {
 			});
 			console.log('🚀 Server running on http://localhost:3001');
 		});
-		
+
 		// Handle graceful shutdown
 		process.on('SIGTERM', () => {
 			loggerService.info('SIGTERM received, shutting down gracefully');
 			process.exit(0);
 		});
-		
+
 		process.on('SIGINT', () => {
 			loggerService.info('SIGINT received, shutting down gracefully');
 			process.exit(0);
@@ -135,7 +135,7 @@ if (process.env.NODE_ENV !== 'production') {
 	// Production server startup
 	createNestServer().then(({ expressApp, loggerService }) => {
 		const port = parseInt(process.env.PORT || '3001', 10);
-		
+
 		expressApp.listen(port, '0.0.0.0', () => {
 			loggerService.info('Production server started successfully', {
 				port,
@@ -145,18 +145,18 @@ if (process.env.NODE_ENV !== 'production') {
 			});
 			console.log(`🚀 Production server running on port ${port}`);
 		});
-		
+
 		// Handle graceful shutdown
 		process.on('SIGTERM', () => {
 			loggerService.info('SIGTERM received, shutting down gracefully');
 			process.exit(0);
 		});
-		
+
 		process.on('SIGINT', () => {
 			loggerService.info('SIGINT received, shutting down gracefully');
 			process.exit(0);
 		});
-		
+
 		// Handle uncaught exceptions
 		process.on('uncaughtException', (error) => {
 			loggerService.logError('Uncaught exception', {
@@ -165,7 +165,7 @@ if (process.env.NODE_ENV !== 'production') {
 			});
 			process.exit(1);
 		});
-		
+
 		process.on('unhandledRejection', (reason, promise) => {
 			loggerService.logError('Unhandled promise rejection', {
 				reason: String(reason),
