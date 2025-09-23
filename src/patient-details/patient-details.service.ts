@@ -14,6 +14,7 @@ import type { CreatePatientInfoDto } from './dto/create-patient-info.dto';
 import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
 import { TwilioService } from 'src/notification/twilio.service';
 import { Slot } from 'src/slot/entities/slot.entity';
+import { LoggerService } from 'src/logging/logger.service';
 
 @Injectable()
 export class PatientDetailsService {
@@ -25,12 +26,26 @@ export class PatientDetailsService {
 		@InjectRepository(Slot)
 		private slotRepo: Repository<Slot>,
 		private entityManager: EntityManager,
+		private readonly loggerService: LoggerService,
 	) {}
 	/** Get all patients */
 	async findAll() {
+		this.loggerService.logBusinessEvent('Fetch all patients initiated', 'Patient', 'all');
+		
 		try {
-			return await this.patientRepo.find({ relations: ['appointments'] });
+			const patients = await this.patientRepo.find({ relations: ['appointments'] });
+			
+			this.loggerService.logBusinessEvent('All patients fetched successfully', 'Patient', 'all', {
+				count: patients.length,
+			});
+			
+			return patients;
 		} catch (error) {
+			this.loggerService.logError('Failed to fetch patients', {
+				error: error.message,
+				stack: error.stack,
+			});
+			
 			throw new InternalServerErrorException('Failed to fetch patients');
 		}
 	}

@@ -1,57 +1,127 @@
-import { OnModuleInit, Logger, Injectable } from '@nestjs/common';
+import { OnModuleInit, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import nodemailer, { Transporter, SentMessageInfo } from 'nodemailer';
+import { LoggerService } from 'src/logging/logger.service';
 
 @Injectable()
 export class EmailService implements OnModuleInit {
-	private readonly logger = new Logger(EmailService.name);
 	private transporter: Transporter<SentMessageInfo>;
 
-	constructor(private readonly configService: ConfigService) {}
+	constructor(
+		private readonly configService: ConfigService,
+		private readonly loggerService: LoggerService,
+	) {}
 
 	async onModuleInit() {
+		this.loggerService.logCommunication('Email service initialization started');
+		
 		if (
 			process.env.NODE_ENV !== 'production' &&
 			!this.configService.get('EMAIL_HOST')
 		) {
-			const account = await nodemailer.createTestAccount();
-			this.transporter = nodemailer.createTransport({
-				host: 'smtp.ethereal.email',
-				port: 587,
-				secure: false,
-				auth: { user: account.user, pass: account.pass },
-			});
-			this.logger.warn(`Using Ethereal SMTP. User: ${account.user}`);
-			return;
+			try {
+				const account = await nodemailer.createTestAccount();
+				this.transporter = nodemailer.createTransport({
+					host: 'smtp.ethereal.email',
+					port: 587,
+					secure: false,
+					auth: { user: account.user, pass: account.pass },
+				});
+				this.loggerService.logCommunication('Ethereal SMTP configured for development', {
+					smtpUser: account.user,
+					host: 'smtp.ethereal.email',
+					port: 587,
+				});
+				return;
+			} catch (error) {
+				this.loggerService.logError('Failed to create Ethereal test account', {
+					error: error.message,
+					stack: error.stack,
+				});
+				throw error;
+			}
 		}
-		const host = this.configService.getOrThrow<string>('EMAIL_HOST');
-		const port = this.configService.getOrThrow<number>('EMAIL_PORT');
-		const user = this.configService.getOrThrow<string>('EMAIL_USER');
-		const pass = this.configService.getOrThrow<string>('EMAIL_PASS');
+		
+		try {
+			const host = this.configService.getOrThrow<string>('EMAIL_HOST');
+			const port = this.configService.getOrThrow<number>('EMAIL_PORT');
+			const user = this.configService.getOrThrow<string>('EMAIL_USER');
+			const pass = this.configService.getOrThrow<string>('EMAIL_PASS');
 
-		const transporter: Transporter<SentMessageInfo> =
-			nodemailer.createTransport({
+			const transporter: Transporter<SentMessageInfo> =
+				nodemailer.createTransport({
+					host,
+					port,
+					secure: port === 465, // true for 465, false for other ports
+					auth: {
+						user,
+						pass,
+					},
+				});
+
+			this.transporter = transporter;
+			
+			this.loggerService.logCommunication('SMTP transporter configured', {
 				host,
 				port,
-				secure: port === 465, // true for 465, false for other ports
-				auth: {
-					user,
-					pass,
-				},
+				user: user.replace(/(.{3}).*(.{3})@/, '$1***$2@'), // Mask email for security
+				secure: port === 465,
 			});
-
-		this.transporter = transporter;
+		} catch (error) {
+			this.loggerService.logError('Failed to configure SMTP transporter', {
+				error: error.message,
+				stack: error.stack,
+			});
+			throw error;
+		}
 	}
 
 	async sendMail(params: { to: string; subject: string; text: string }) {
 		const { to, subject, text } = params;
-		const from = this.configService.getOrThrow<string>('EMAIL_FROM');
+		const startTime = Date.now();
+		
+		this.loggerService.logCommunication('Email sending initiated', {
+			to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'), // Mask email for security
+			subject,
+			textLength: text.length,
+		});
+		
+		try {
+			const from = this.configService.getOrThrow<string>('EMAIL_FROM');
 
-		const info = await this.transporter.sendMail({ from, to, subject, text });
-		const previewUrl = nodemailer.getTestMessageUrl(info);
-		if (previewUrl) {
-			this.logger.log(`Preview URL: ${previewUrl}`);
+			const info = await this.transporter.sendMail({ from, to, subject, text });
+			const responseTime = Date.now() - startTime;
+			
+			const previewUrl = nodemailer.getTestMessageUrl(info);
+			if (previewUrl) {
+				this.loggerService.logCommunication('Ethereal preview URL generated', {
+					previewUrl,
+					to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'),
+				});
+			}
+			
+			this.loggerService.logCommunication('Email sent successfully', {
+				to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'),
+				subject,
+				messageId: info.messageId,
+				responseTime,
+				accepted: info.accepted?.length || 0,
+				rejected: info.rejected?.length || 0,
+			});
+			
+			return info;
+		} catch (error) {
+			const responseTime = Date.now() - startTime;
+			
+			this.loggerService.logError('Email sending failed', {
+				to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'),
+				subject,
+				error: error.message,
+				stack: error.stack,
+				responseTime,
+			});
+			
+			throw error;
 		}
-		this.logger.log(`Email sent to ${to} with subject ${subject}`);
 	}
 }

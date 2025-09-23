@@ -1,61 +1,124 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Twilio } from 'twilio';
+import { LoggerService } from 'src/logging/logger.service';
 
 @Injectable()
 export class SmsService implements OnModuleInit {
-	private readonly logger = new Logger(SmsService.name);
 	private twilioClient: Twilio;
 
-	constructor(private readonly configService: ConfigService) {}
+	constructor(
+		private readonly configService: ConfigService,
+		private readonly loggerService: LoggerService,
+	) {}
 
 	async onModuleInit() {
+		this.loggerService.logCommunication('SMS service initialization started');
+		
 		const accountSid = this.configService.get<string>('TWILIO_ACCOUNT_SID');
 		const authToken = this.configService.get<string>('TWILIO_AUTH_TOKEN');
+		const phoneNumber = this.configService.get<string>('TWILIO_PHONE_NUMBER');
 
 		if (!accountSid || !authToken) {
-			this.logger.warn('Twilio credentials not configured. SMS functionality will be disabled.');
+			this.loggerService.warning('Twilio credentials not configured. SMS functionality will be disabled.', {
+				accountSidPresent: !!accountSid,
+				authTokenPresent: !!authToken,
+				phoneNumberPresent: !!phoneNumber,
+			});
 			return;
 		}
 
-		this.twilioClient = new Twilio(accountSid, authToken);
-		this.logger.log('Twilio SMS service initialized');
+		try {
+			this.twilioClient = new Twilio(accountSid, authToken);
+			
+			this.loggerService.logCommunication('Twilio SMS service initialized successfully', {
+				accountSid: accountSid.substring(0, 8) + '***', // Mask for security
+				phoneNumber: phoneNumber ? phoneNumber.replace(/(\+\d{1,3})(\d+)(\d{4})/, '$1***$3') : 'Not configured',
+			});
+		} catch (error) {
+			this.loggerService.logError('Failed to initialize Twilio SMS service', {
+				error: error.message,
+				stack: error.stack,
+			});
+			throw error;
+		}
 	}
 
 	async sendSms(to: string, message: string): Promise<boolean> {
+		const startTime = Date.now();
+		const maskedTo = to.replace(/(\+\d{1,3})(\d+)(\d{4})/, '$1***$3');
+		
+		this.loggerService.logCommunication('SMS sending initiated', {
+			to: maskedTo,
+			messageLength: message.length,
+		});
+		
 		try {
 			if (!this.twilioClient) {
-				this.logger.error('Twilio client not initialized. Check your credentials.');
+				this.loggerService.logError('Twilio client not initialized. Check your credentials.', {
+					to: maskedTo,
+				});
 				return false;
 			}
 
 			const fromNumber = this.configService.get<string>('TWILIO_PHONE_NUMBER');
 			if (!fromNumber) {
-				this.logger.error('Twilio phone number not configured');
+				this.loggerService.logError('Twilio phone number not configured', {
+					to: maskedTo,
+				});
 				return false;
 			}
 
 			// Format and validate phone number
 			const formattedTo = this.formatPhoneNumber(to);
 			if (!formattedTo) {
-				this.logger.error(`Invalid phone number format: ${to}`);
+				this.loggerService.logError('Invalid phone number format', {
+					originalNumber: maskedTo,
+					reason: 'Failed phone number validation',
+				});
 				return false;
 			}
 
-			this.logger.log(`Sending SMS to ${formattedTo} from ${fromNumber}`);
-			console.log("formattedTo",formattedTo)
-			console.log("fromNumber",fromNumber)
-			console.log("message",message)
+			this.loggerService.logCommunication('Sending SMS via Twilio', {
+				to: formattedTo.replace(/(\+\d{1,3})(\d+)(\d{4})/, '$1***$3'),
+				from: fromNumber.replace(/(\+\d{1,3})(\d+)(\d{4})/, '$1***$3'),
+				messageLength: message.length,
+			});
+			
+			console.log("formattedTo",formattedTo); // Keep for development
+			console.log("fromNumber",fromNumber);
+			console.log("message",message);
+			
 			const result = await this.twilioClient.messages.create({
 				body: message,
-				from:  process.env.TWILIO_PHONE_NUMBER,
+				from: process.env.TWILIO_PHONE_NUMBER,
 				to: formattedTo,
 			});
+			
+			const responseTime = Date.now() - startTime;
 
-			this.logger.log(`SMS sent successfully to ${formattedTo}. SID: ${result.sid}`);
+			this.loggerService.logCommunication('SMS sent successfully', {
+				to: formattedTo.replace(/(\+\d{1,3})(\d+)(\d{4})/, '$1***$3'),
+				messageSid: result.sid,
+				status: result.status,
+				responseTime,
+				price: result.price,
+				priceUnit: result.priceUnit,
+			});
+			
 			return true;
 		} catch (error) {
-			this.logger.error(`Failed to send SMS to ${to}:`, error.message);
+			const responseTime = Date.now() - startTime;
+			
+			this.loggerService.logError('SMS sending failed', {
+				to: maskedTo,
+				error: error.message,
+				stack: error.stack,
+				errorCode: error.code,
+				errorStatus: error.status,
+				responseTime,
+			});
+			
 			return false;
 		}
 	}
@@ -111,7 +174,24 @@ export class SmsService implements OnModuleInit {
 
 	async sendOtpSms(phoneNumber: string, otpCode: string): Promise<boolean> {
 		const message = `Your OTP code is: ${otpCode}. This code will expire in 5 minutes. Do not share this code with anyone.`;
+		
+		this.loggerService.logCommunication('OTP SMS request initiated', {
+			phoneNumber: phoneNumber.replace(/(\+\d{1,3})(\d+)(\d{4})/, '$1***$3'),
+			otpLength: otpCode.length,
+		});
 
-		return this.sendSms(phoneNumber, message);
+		const result = await this.sendSms(phoneNumber, message);
+		
+		if (result) {
+			this.loggerService.logCommunication('OTP SMS sent successfully', {
+				phoneNumber: phoneNumber.replace(/(\+\d{1,3})(\d+)(\d{4})/, '$1***$3'),
+			});
+		} else {
+			this.loggerService.logError('OTP SMS sending failed', {
+				phoneNumber: phoneNumber.replace(/(\+\d{1,3})(\d+)(\d{4})/, '$1***$3'),
+			});
+		}
+		
+		return result;
 	}
 }

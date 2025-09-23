@@ -23,11 +23,13 @@ import { AppController } from './app.controller';
 import { WhatsappController } from './whatsapp/whatsapp.controller';
 import { WhatsappService } from './whatsapp/whatsapp.service';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
+import { LoggingModule } from './logging/logging.module';
 
 
 @Module({
 	imports: [
 		ConfigModule.forRoot({ isGlobal: true }),
+		LoggingModule,
 		DatabaseModule,
 		UserModule,
 		SeedModule,
