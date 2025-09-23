@@ -200,3 +200,5 @@ OTP_RESEND_COOLDOWN_SEC=60
 - `GET /auth/profile` - Get authenticated user profile
 - `POST /auth/logout` - Logout current session
 - `DELETE /auth/logout-all` - Logout all user sessions
+
+test
