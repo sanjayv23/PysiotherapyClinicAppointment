@@ -4,7 +4,7 @@ import { Controller, Get } from '@nestjs/common';
 export class AppController {
 	@Get()
 	hello() {
-		return 'stage server is running';
+		return 'prod server is running';
 	}
 	@Get('health')
 	health() {
