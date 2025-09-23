@@ -21,15 +21,17 @@ import { LoggerService } from 'src/logging/logger.service';
 				if (databaseUrl) {
 					// Parse URL to log connection details (without sensitive info)
 					const url = new URL(databaseUrl);
+					const isLocalhost = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
 					
 					loggerService.logDatabase('Using DATABASE_URL connection', {
 						host: url.hostname,
 						port: url.port,
 						database: url.pathname.substring(1),
 						username: url.username,
-						ssl: true,
+						ssl: !isLocalhost,
 						autoLoadEntities: true,
 						synchronize,
+						isLocalhost,
 					});
 					
 					return {
@@ -37,9 +39,11 @@ import { LoggerService } from 'src/logging/logger.service';
 						url: databaseUrl,
 						autoLoadEntities: true,
 						synchronize,
-						ssl: {
-							rejectUnauthorized: false, // required for Render managed Postgres
-						},
+						...(isLocalhost ? {} : {
+							ssl: {
+								rejectUnauthorized: false, // required for cloud Postgres
+							}
+						}),
 						logging: process.env.NODE_ENV === 'development' ? ['query', 'error'] : ['error'],
 					};
 				}
@@ -48,15 +52,17 @@ import { LoggerService } from 'src/logging/logger.service';
 				const port = configService.getOrThrow('POSTGRES_PORT');
 				const database = configService.getOrThrow('POSTGRES_DB');
 				const username = configService.getOrThrow('POSTGRES_USER');
+				const isLocalhost = host === 'localhost' || host === '127.0.0.1';
 				
 				loggerService.logDatabase('Using individual connection parameters', {
 					host,
 					port,
 					database,
 					username,
-					ssl: true,
+					ssl: !isLocalhost,
 					autoLoadEntities: true,
 					synchronize,
+					isLocalhost,
 				});
 				
 				return {
@@ -68,9 +74,11 @@ import { LoggerService } from 'src/logging/logger.service';
 					password: configService.getOrThrow('POSTGRES_PASSWORD'),
 					autoLoadEntities: true,
 					synchronize,
-					ssl: {
-						rejectUnauthorized: false,
-					},
+					...(isLocalhost ? {} : {
+						ssl: {
+							rejectUnauthorized: false,
+						}
+					}),
 					logging: process.env.NODE_ENV === 'development' ? ['query', 'error'] : ['error'],
 				};
 			},

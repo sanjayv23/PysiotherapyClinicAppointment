@@ -25,7 +25,6 @@ import { WhatsappService } from './whatsapp/whatsapp.service';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { LoggingModule } from './logging/logging.module';
 
-
 @Module({
 	imports: [
 		ConfigModule.forRoot({ isGlobal: true }),
@@ -43,14 +42,15 @@ import { LoggingModule } from './logging/logging.module';
 		SessionModule,
 
 		PatientDetailsModule,
-		ThrottlerModule.forRoot([{
-			ttl: 60,
-			limit:1
-		}]),
+		ThrottlerModule.forRoot([
+			{
+				ttl: 60,
+				limit: 1,
+			},
+		]),
 		BillingModule,
 		NotificationModule,
-		WhatsappModule
-
+		WhatsappModule,
 	],
 	controllers: [NotificationController, AppController, WhatsappController],
 	providers: [WhatsappService],
