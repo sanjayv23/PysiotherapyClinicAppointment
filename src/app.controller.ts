@@ -6,4 +6,8 @@ export class AppController {
 	hello() {
 		return 'stage server is running';
 	}
+	@Get('health')
+	health() {
+		return { status: 'ok' };
+	}
 }

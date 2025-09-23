@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-unsafe-return */
+/* eslint-disable @typescript-eslint/no-base-to-string */
 import * as nodeCrypto from 'crypto';
 // polyfills.ts
 // import { randomUUID } from "crypto";
@@ -13,7 +15,6 @@ import {
 	ExpressAdapter,
 	type NestExpressApplication,
 } from '@nestjs/platform-express';
-import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import express from 'express';
 
 import cookieParser from 'cookie-parser';
