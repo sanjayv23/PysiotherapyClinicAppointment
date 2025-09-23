@@ -4,8 +4,7 @@ import * as nodeCrypto from 'crypto';
 // (global as any).crypto = { randomUUID };
 
 // make Node's crypto available globally (for libs like @nestjs/typeorm)
-
-//(globalThis as any).crypto = nodeCrypto;
+(globalThis as any).crypto = nodeCrypto;
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -61,10 +60,19 @@ export default async function handler(req: Request, res: Response) {
 	return cachedServer(req, res);
 }
 
+// Start server for both development and production
 if (process.env.NODE_ENV !== 'production') {
 	createNestServer().then((app) => {
 		app.listen(3001, () => {
 			console.log('🚀 Server running on http://localhost:3001');
+		});
+	});
+} else {
+	// Production server startup
+	createNestServer().then((app) => {
+		const port = parseInt(process.env.PORT || '3001', 10);
+		app.listen(port, '0.0.0.0', () => {
+			console.log(`🚀 Production server running on port ${port}`);
 		});
 	});
 }
