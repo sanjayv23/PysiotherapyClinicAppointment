@@ -6,12 +6,15 @@ import { LoggerService } from 'src/logging/logger.service';
 @Module({
 	imports: [
 		TypeOrmModule.forRootAsync({
-			useFactory: (configService: ConfigService, loggerService: LoggerService) => {
+			useFactory: (
+				configService: ConfigService,
+				loggerService: LoggerService,
+			) => {
 				loggerService.logDatabase('Database connection initialization started');
-				
+
 				const databaseUrl = configService.get<string>('DATABASE_URL');
 				const synchronize = configService.getOrThrow('DB_SYNCHRONIZE');
-				
+
 				loggerService.logDatabase('Database configuration loaded', {
 					usingDatabaseUrl: !!databaseUrl,
 					synchronize,
@@ -21,8 +24,9 @@ import { LoggerService } from 'src/logging/logger.service';
 				if (databaseUrl) {
 					// Parse URL to log connection details (without sensitive info)
 					const url = new URL(databaseUrl);
-					const isLocalhost = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-					
+					const isLocalhost =
+						url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+
 					loggerService.logDatabase('Using DATABASE_URL connection', {
 						host: url.hostname,
 						port: url.port,
@@ -33,18 +37,23 @@ import { LoggerService } from 'src/logging/logger.service';
 						synchronize,
 						isLocalhost,
 					});
-					
+
 					return {
 						type: 'postgres',
 						url: databaseUrl,
 						autoLoadEntities: true,
 						synchronize,
-						...(isLocalhost ? {} : {
-							ssl: {
-								rejectUnauthorized: false, // required for cloud Postgres
-							}
-						}),
-						logging: process.env.NODE_ENV === 'development' ? ['query', 'error'] : ['error'],
+						...(isLocalhost
+							? {}
+							: {
+									ssl: {
+										rejectUnauthorized: false, // required for cloud Postgres
+									},
+								}),
+						logging:
+							process.env.NODE_ENV === 'development'
+								? ['query', 'error']
+								: ['error'],
 					};
 				}
 
@@ -53,7 +62,7 @@ import { LoggerService } from 'src/logging/logger.service';
 				const database = configService.getOrThrow('POSTGRES_DB');
 				const username = configService.getOrThrow('POSTGRES_USER');
 				const isLocalhost = host === 'localhost' || host === '127.0.0.1';
-				
+
 				loggerService.logDatabase('Using individual connection parameters', {
 					host,
 					port,
@@ -64,7 +73,7 @@ import { LoggerService } from 'src/logging/logger.service';
 					synchronize,
 					isLocalhost,
 				});
-				
+
 				return {
 					type: 'postgres',
 					host,
@@ -74,12 +83,17 @@ import { LoggerService } from 'src/logging/logger.service';
 					password: configService.getOrThrow('POSTGRES_PASSWORD'),
 					autoLoadEntities: true,
 					synchronize,
-					...(isLocalhost ? {} : {
-						ssl: {
-							rejectUnauthorized: false,
-						}
-					}),
-					logging: process.env.NODE_ENV === 'development' ? ['query', 'error'] : ['error'],
+					...(isLocalhost
+						? {}
+						: {
+								ssl: {
+									rejectUnauthorized: false,
+								},
+							}),
+					logging:
+						process.env.NODE_ENV === 'development'
+							? ['query', 'error']
+							: ['error'],
 				};
 			},
 			inject: [ConfigService, LoggerService],
