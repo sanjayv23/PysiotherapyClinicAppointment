@@ -15,16 +15,18 @@ import { UserService } from '../user/user.service';
 import { ConfigService } from '@nestjs/config';
 import { SmsService } from '../sms/sms.service';
 import { PatientDetailsService } from '../patient-details/patient-details.service';
+import { SlotService } from '../slot/slot.service';
 import { CreatePatientInfoDto } from '../patient-details/dto/create-patient-info.dto';
 
 @Controller('whatsapp')
 export class WhatsappController {
-	constructor(
+    constructor(
 		private readonly userService: UserService,
 		private readonly configService: ConfigService,
         private readonly SmsService: SmsService,
 		private readonly patientDetailsService: PatientDetailsService,
-	) {}
+        private readonly slotService: SlotService,
+    ) {}
 
 	@Post('/sms')
 	async handleIncomingMessage(
@@ -86,6 +88,7 @@ export class WhatsappController {
 				else if (incomingMsg.includes('cancelappointment')) {
 					// Show user's appointments for cancellation
 					const appointments = await this.patientDetailsService.getUserAppointments(user.id);
+					console.log('appointments',appointments);
 					if (appointments.length === 0) {
 						twimlResponse.message('You have no active appointments to cancel.');
 					} else {
@@ -100,7 +103,7 @@ export class WhatsappController {
 						twimlResponse.message(appointmentList);
 					}
 				}
-				else if (incomingMsg.startsWith('cancelappointment') || incomingMsg.startsWith('CANCEL ')) {
+				else if (incomingMsg.startsWith('cancel') || incomingMsg.includes('CANCEL ')){
 					// Extract appointment ID from message
 					const appointmentId = incomingMsg.replace(/^(cancel|CANCEL)\s+/i, '').trim();
 					
@@ -151,14 +154,28 @@ export class WhatsappController {
 						);
 					}
 				}
+                
 				else if (incomingMsg.match(/\d{4}-\d{2}-\d{2}/)) {
-					await this.userService.updateConversationState(phoneNumber, {
-					  currentAppointmentDate: incomingMsg,
-					});
-					await this.SmsService.slotTemplate(phoneNumber);
-				  }
+                    const dateStr = incomingMsg;
+                    await this.userService.updateConversationState(phoneNumber, {
+                      currentAppointmentDate: dateStr,
+                    });
+
+                    // Fetch available slots for that day and send options
+                    const availableSlots = await this.slotService.findAvailableByDate(dateStr);
+                    if (availableSlots.length === 0) {
+                        twimlResponse.message('No slots available for that date. Please choose another date.');
+                    } else {
+                        const slotList = availableSlots
+                          .map((s) => `- ${s.slot}`)
+                          .join('\n');
+                        const msg = `Available slots on ${dateStr}:\n\n${slotList}\n\nPlease reply with your preferred time exactly as shown (e.g., 10:00 AM).`;
+                        twimlResponse.message(msg);
+                    }
+                  }
 				  // Use the parser to check if the message contains a valid slot
 				  else if (this.parseAppointmentSlot(incomingMsg)) {
+					console.log('incomingMsg appointment slot',incomingMsg);
 					await this.userService.updateConversationState(phoneNumber, {
 					  currentSlot: incomingMsg,
 					});
@@ -166,7 +183,7 @@ export class WhatsappController {
 					// Fetch full state
 					const state = await this.userService.getConversationState(phoneNumber);
 					console.log('Attempting to book appointment:', phoneNumber, state);
-				  
+					//console.log('user id',user.id);
 					const appointmentResult = await this.createAppointmentWithRetry(
 					  phoneNumber,
 					  state.currentConcern!,
@@ -174,7 +191,7 @@ export class WhatsappController {
 					  state.currentSlot!,
 					  user.id,
 					);
-				  
+					console.log('appointmentResult',appointmentResult);
 					if (appointmentResult.success) {
 					  twimlResponse.message(
 						`✅ ${appointmentResult.message}\n\nAppointment ID: ${appointmentResult.appointmentId}\n\nThank you for booking with us!`
@@ -270,7 +287,7 @@ export class WhatsappController {
 				appointmentId: appointment.appointment_id,
 			};
 		} catch (error) {
-			console.error('Error creating appointment:', error);
+			console.error('Error creating appointment:', error?.message || error, error?.stack);
 			
 			// Handle specific error types with more detailed messages
 			if (error.message?.includes('already booked')) {
@@ -406,31 +423,38 @@ export class WhatsappController {
 	 * Handles various slot formats that might come from WhatsApp messages
 	 */
 	private parseAppointmentSlot(slotString: string): string | null {
-		// Normalize the slot string
-		const normalizedSlot = slotString.toLowerCase().trim();
-		
-		// Map common slot formats to standardized format
-		const slotMappings: { [key: string]: string } = {
-			'9.00 am': '9:00 AM',
-			'10.00 am': '10:00 AM',
-			'11:00 am': '11:00 AM',
-			'11:00-12:00 am': '11:00-12:00 AM',
+		// Normalize: lowercase, trim, replace multiple spaces, unify separators
+		let normalized = slotString.toLowerCase().trim();
+		normalized = normalized.replace(/\.+/g, ':'); // 10.00 -> 10:00
+		normalized = normalized.replace(/\s+/g, ' '); // collapse spaces
+		normalized = normalized.replace(/\s*(am|pm)\s*$/, ' $1'); // ensure single space before am/pm
+
+		// Common quick mappings
+		const quickMap: { [key: string]: string } = {
 			'9:00 am': '9:00 AM',
 			'10:00 am': '10:00 AM',
+			'11:00 am': '11:00 AM',
+			'12:00 pm': '12:00 PM',
 		};
+		if (quickMap[normalized]) return quickMap[normalized];
 
-		// Check for exact matches first
-		if (slotMappings[normalizedSlot]) {
-			return slotMappings[normalizedSlot];
+		// Regex: hour[:minute]? [am|pm]?
+		const match = normalized.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/);
+		if (!match) return null;
+
+		let hour = parseInt(match[1], 10);
+		let minute = match[2] ? parseInt(match[2], 10) : 0;
+		let meridiem = (match[3] || '').toUpperCase() as 'AM' | 'PM' | '';
+
+		if (hour < 1 || hour > 12) return null;
+		if (minute < 0 || minute > 59) return null;
+
+		// Default to AM if not provided (so inputs like "10:00" work)
+		if (!meridiem) {
+			meridiem = 'AM';
 		}
 
-		// Check for partial matches
-		for (const [key, value] of Object.entries(slotMappings)) {
-			if (normalizedSlot.includes(key)) {
-				return value;
-			}
-		}
-
-		return null;
+		const minuteStr = minute.toString().padStart(2, '0');
+		return `${hour}:${minuteStr} ${meridiem}`;
 	}
 }

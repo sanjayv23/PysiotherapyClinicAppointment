@@ -9,7 +9,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { PatientEntity } from 'src/patient-details/entities/patient-data.entity';
 import { AppointmentEntity } from './entities/appointment.entity';
-import { Repository, Between, EntityManager } from 'typeorm';
+import { Repository, Between, EntityManager, Brackets } from 'typeorm';
 import type { CreatePatientInfoDto } from './dto/create-patient-info.dto';
 import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
 import { TwilioService } from 'src/notification/twilio.service';
@@ -41,16 +41,19 @@ export class PatientDetailsService {
 		return this.entityManager.transaction(
 			async (transactionalEntityManager) => {
 				try {
-					// Step 1: Find the requested slot
-					const startOfDay = new Date(`${data.appointmentDate}T00:00:00.000Z`);
-					const endOfDay = new Date(`${data.appointmentDate}T23:59:59.999Z`);
-
-					const targetSlot = await transactionalEntityManager.findOne(Slot, {
-						where: {
-							date: Between(startOfDay, endOfDay),
-							slot: data.appointmentSlot,
-						},
-					});
+					// Step 1: Find the requested slot (date-only match to avoid timezone issues)
+					const slotVariants = this.generateSlotVariants(data.appointmentSlot);
+					const rangeLikes = this.generateRangeLikePatterns(data.appointmentSlot);
+					const targetSlot = await transactionalEntityManager
+						.createQueryBuilder(Slot, 'slot')
+						.where('CAST(slot.date AS DATE) = :date', { date: data.appointmentDate })
+						.andWhere(new Brackets((qb) => {
+							qb.where('slot.slot IN (:...variants)', { variants: slotVariants });
+							rangeLikes.forEach((like, idx) => {
+								qb.orWhere(`slot.slot LIKE :like${idx}`, { [`like${idx}`]: like });
+							});
+						}))
+						.getOne();
 
 					if (!targetSlot) {
 						throw new NotFoundException(
@@ -74,7 +77,7 @@ export class PatientDetailsService {
 					const patient = transactionalEntityManager.create(PatientEntity, {
 						name: data.name,
 						phone_number: data.phone_number,
-						email: data.email,
+						email: data.email ?? '',
 						user: userType,
 					});
 					const savedPatient = await transactionalEntityManager.save(
@@ -102,13 +105,73 @@ export class PatientDetailsService {
 						appointment,
 					);
 				} catch (error) {
+					// Surface domain errors directly
 					if (error instanceof HttpException) throw error;
+					// Log unexpected errors and include cause for easier debugging
+					// eslint-disable-next-line no-console
+					console.error('Unexpected error creating patient & appointment:', error);
 					throw new InternalServerErrorException(
-						'Failed to create patient & appointment',
+						`Failed to create patient & appointment: ${error?.message ?? 'Unknown error'}`,
 					);
 				}
 			},
 		);
+	}
+
+	/** Create acceptable slot format variants to match DB */
+	private generateSlotVariants(input: string): string[] {
+		if (!input) return [];
+		let s = input.trim();
+		// Normalize dots to colon, collapse spaces
+		s = s.replace(/\.+/g, ':').replace(/\s+/g, ' ').trim();
+		// Ensure space before AM/PM
+		s = s.replace(/\s*(AM|PM|am|pm)\s*$/, ' $1');
+
+		// Extract parts
+		const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM|am|pm)?$/);
+		if (!m) return [input];
+		const hour = parseInt(m[1], 10);
+		const minute = m[2] ? parseInt(m[2], 10) : 0;
+		const mer = (m[3] || 'AM').toUpperCase();
+		const minuteStr = minute.toString().padStart(2, '0');
+
+		const canonical = `${hour}:${minuteStr} ${mer}`; // 10:00 AM
+		const noMinutes = `${hour} ${mer}`; // 10 AM
+		const dotFormat = `${hour}.${minuteStr} ${mer}`; // 10.00 AM
+		// Variants without meridiem (DB may store like "8:00")
+		const noMeridiem = `${hour}:${minuteStr}`; // 10:00
+		const hourOnly = `${hour}`; // 10
+		const lowerCanon = `${hour}:${minuteStr} ${mer.toLowerCase()}`; // 10:00 am (in case stored lower)
+		const lowerNoMin = `${hour} ${mer.toLowerCase()}`;
+		const lowerDot = `${hour}.${minuteStr} ${mer.toLowerCase()}`;
+
+		// Return unique variants
+		return Array.from(new Set([
+			canonical,
+			noMinutes,
+			dotFormat,
+			noMeridiem,
+			hourOnly,
+			lowerCanon,
+			lowerNoMin,
+			lowerDot,
+		]));
+	}
+
+	/** Generate LIKE patterns for range slots (e.g., "6:00-%", "6-%") */
+	private generateRangeLikePatterns(input: string): string[] {
+		if (!input) return [];
+		let s = input.trim();
+		s = s.replace(/\.+/g, ':').replace(/\s+/g, ' ').trim();
+		s = s.replace(/\s*(AM|PM|am|pm)\s*$/, ''); // drop meridiem for pattern
+		const m = s.match(/^(\d{1,2})(?::(\d{2}))?$/);
+		if (!m) return [];
+		const hour = parseInt(m[1], 10);
+		const minute = m[2] ? m[2] : '00';
+		const start1 = `${hour}:${minute}-%`;
+		const start2 = `${hour}:%`;
+		const start3 = `${hour}-%`;
+		return Array.from(new Set([start1, start2, start3]));
 	}
 
 	/** Get patient by id */
@@ -342,6 +405,30 @@ export class PatientDetailsService {
 	// async getAppointmentData(id:string){
 	// 	try {
 	// 		const appointment = await this.appointmentRepo.findOne({
-	// 			where: { }})
+	// 			whe
+	// re: { }})
 	// }
+	async cancelBooking(id: string) {
+		try {
+			const patient = await this.appointmentRepo.findOne({
+				where: { appointment_id: id },
+			});
+			await this.appointmentRepo.delete({
+				appointment_id: patient?.appointment_id,
+			});
+			await this.patientRepo.delete({
+				patient_id: patient?.patient.patient_id,
+			});
+			await this.slotRepo.update(
+					{ slot: patient?.slot.slot }, // condition
+					{
+						isBooked: false,
+					}
+				)
+			return {message: "Patient cancelled their appointment successfully"}
+		} catch (error) {
+			throw new BadRequestException(error.message);
+		}
+	}
+
 }

@@ -30,9 +30,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 					password: configService.getOrThrow('POSTGRES_PASSWORD'),
 					autoLoadEntities: true,
 					synchronize: configService.getOrThrow('DB_SYNCHRONIZE'),
-					ssl: {
-						rejectUnauthorized: false,
-					},
+					ssl: false,
 				};
 			},
 			inject: [ConfigService],
