@@ -19,7 +19,7 @@ build:
     # Push image to GitLab registry
     - docker push $CI_BACKEND_REGISTRY_IMAGE:$CI_COMMIT_SHA
   only:
-    - main # your branch
+    - Stage # your branch
 
 deploy:
   stage: deploy
@@ -28,4 +28,4 @@ deploy:
     - echo "Triggering Render backend deploy..."
     - curl -X POST "https://api.render.com/deploy/$PROD_RENDER_BACKEND_SERVICE_ID?key=$PROD_RENDER_BACKEND_API_KEY"
   only:
-    - main
+    - Stage
