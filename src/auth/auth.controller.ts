@@ -114,7 +114,7 @@ export class AuthController {
 				secure: true,
 				sameSite: 'none',
 				maxAge: 24 * 60 * 60 * 1000,
-				domain:".onrender.com"
+				
 			});
 			return result;
 		
@@ -209,10 +209,10 @@ export class AuthController {
 			secure: true,
 			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
-			domain:".onrender.com",
-			path : '/'
+			path:'/'
 		});
-
+		console.error("cookie is not stored")
+		console.log(result)
 		return result;
 	}
 
@@ -259,7 +259,7 @@ export class AuthController {
 			secure: true,
 			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
-			domain:".onrender.com",
+			
 			path:'/'
 		});
 
