@@ -153,6 +153,9 @@ OTP_LENGTH=6
 OTP_TTL_SEC=300
 OTP_RESEND_COOLDOWN_SEC=60
 
+# CORS Configuration
+ALLOWED_ORIGINS=http://localhost:3000,https://your-frontend-domain.com  # Comma-separated list of allowed origins
+
 # Logging Configuration (optional)
 LOG_DIR=logs          # Log directory path
 LOG_LEVEL=info        # Minimum log level (error, warn, info, debug, verbose)

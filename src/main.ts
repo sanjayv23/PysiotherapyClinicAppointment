@@ -60,10 +60,12 @@ async function createNestServer() {
 
 		app.use(cookieParser());
 
-		const corsOrigins = [
-			'https://clinic-appointment-booking-frontend.onrender.com',
-			'http://localhost:3000',
-		];
+		// Read CORS origins from environment variable
+		const corsOriginsEnv =
+			process.env.ALLOWED_ORIGINS || 'http://localhost:3000';
+		const corsOrigins = corsOriginsEnv
+			.split(',')
+			.map((origin) => origin.trim());
 
 		app.enableCors({
 			origin: corsOrigins,
