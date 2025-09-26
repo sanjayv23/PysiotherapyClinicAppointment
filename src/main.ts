@@ -27,20 +27,6 @@ let cachedServer;
 async function createNestServer() {
 	let loggerService: LoggerService | null = null;
 
-	// Early environment variables debugging
-	console.log('\n=== ENVIRONMENT VARIABLES DEBUG ===');
-	console.log('NODE_ENV:', process.env.NODE_ENV);
-	console.log(
-		'ALLOWED_ORIGINS (raw):',
-		JSON.stringify(process.env.ALLOWED_ORIGINS),
-	);
-	console.log('ALLOWED_ORIGINS (exists):', 'ALLOWED_ORIGINS' in process.env);
-	console.log('ALLOWED_ORIGINS (truthy):', !!process.env.ALLOWED_ORIGINS);
-	console.log(
-		'ALLOWED_ORIGINS (length):',
-		process.env.ALLOWED_ORIGINS?.length || 0,
-	);
-	console.log('=== END ENV DEBUG ===\n');
 
 	try {
 		const expressApp = express();
@@ -75,22 +61,11 @@ async function createNestServer() {
 
 		app.use(cookieParser());
 
-		// Read CORS origins from environment variable with detailed logging
-		const corsOriginsEnv =
-			process.env.ALLOWED_ORIGINS || 'http://localhost:3000';
-
-		// Log raw environment variable value (even before logger service is ready)
-		console.log('🔍 CORS Origins Debug Info:');
-		console.log('- Raw ALLOWED_ORIGINS env var:', process.env.ALLOWED_ORIGINS);
-		console.log('- ALLOWED_ORIGINS exists?', !!process.env.ALLOWED_ORIGINS);
-		console.log('- Final corsOriginsEnv value:', corsOriginsEnv);
-
+		// Read CORS origins from environment variable
+		const corsOriginsEnv = process.env.ALLOWED_ORIGINS || 'http://localhost:3000';
 		const corsOrigins = corsOriginsEnv
 			.split(',')
 			.map((origin) => origin.trim());
-
-		console.log('- Parsed corsOrigins array:', corsOrigins);
-		console.log('- Number of origins:', corsOrigins.length);
 
 		app.enableCors({
 			origin: corsOrigins,
@@ -99,12 +74,8 @@ async function createNestServer() {
 			allowedHeaders: ['Content-Type', 'Authorization'],
 		});
 
-		// Enhanced logging with logger service
 		loggerService?.info('CORS configuration applied', {
 			allowedOrigins: corsOrigins,
-			rawAllowedOriginsEnv: process.env.ALLOWED_ORIGINS,
-			corsOriginsEnvUsed: corsOriginsEnv,
-			numberOfOrigins: corsOrigins.length,
 			credentials: true,
 		});
 

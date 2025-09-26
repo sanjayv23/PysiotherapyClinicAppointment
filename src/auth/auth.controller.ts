@@ -113,7 +113,6 @@ export class AuthController {
 				secure: true,
 				sameSite: 'none',
 				maxAge: 24 * 60 * 60 * 1000,
-				
 			});
 			return result;
 		}
@@ -186,10 +185,10 @@ export class AuthController {
 			secure: true,
 			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
-			path:'/'
+			path: '/',
 		});
-		console.error("cookie is not stored")
-		console.log(result)
+		console.error('cookie is not stored');
+		console.log(result);
 		return result;
 	}
 
@@ -234,8 +233,8 @@ export class AuthController {
 			secure: true,
 			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
-			
-			path:'/'
+
+			path: '/',
 		});
 
 		return result;

@@ -13,11 +13,16 @@ import { LoggerService } from 'src/logging/logger.service';
 				loggerService.logDatabase('Database connection initialization started');
 
 				const databaseUrl = configService.get<string>('DATABASE_URL');
-				const synchronize = configService.getOrThrow('DB_SYNCHRONIZE');
+				// Make DB_SYNCHRONIZE optional with sensible defaults
+				const synchronizeEnv = configService.get<string>('DB_SYNCHRONIZE');
+				const synchronize = synchronizeEnv 
+					? synchronizeEnv.toLowerCase() === 'true' 
+					: process.env.NODE_ENV === 'development'; // Default to true in dev, false in prod
 
 				loggerService.logDatabase('Database configuration loaded', {
 					usingDatabaseUrl: !!databaseUrl,
 					synchronize,
+					synchronizeSource: synchronizeEnv ? 'env_var' : 'default',
 					nodeEnv: process.env.NODE_ENV,
 				});
 
@@ -57,10 +62,12 @@ import { LoggerService } from 'src/logging/logger.service';
 					};
 				}
 
-				const host = configService.getOrThrow('POSTGRES_HOST');
-				const port = configService.getOrThrow('POSTGRES_PORT');
-				const database = configService.getOrThrow('POSTGRES_DB');
-				const username = configService.getOrThrow('POSTGRES_USER');
+				// Use more flexible environment variable handling
+				const host = configService.get('POSTGRES_HOST', 'localhost');
+				const port = parseInt(configService.get('POSTGRES_PORT', '5432'), 10);
+				const database = configService.get('POSTGRES_DB', 'clinic_appointment_booking');
+				const username = configService.get('POSTGRES_USER', 'postgres');
+				const password = configService.get('POSTGRES_PASSWORD', '');
 				const isLocalhost = host === 'localhost' || host === '127.0.0.1';
 
 				loggerService.logDatabase('Using individual connection parameters', {
@@ -74,13 +81,18 @@ import { LoggerService } from 'src/logging/logger.service';
 					isLocalhost,
 				});
 
+				// Warn if password is missing
+				if (!password) {
+					loggerService.warn('POSTGRES_PASSWORD is not set - this may cause connection issues');
+				}
+
 				return {
 					type: 'postgres',
 					host,
 					port,
 					database,
 					username,
-					password: configService.getOrThrow('POSTGRES_PASSWORD'),
+					password,
 					autoLoadEntities: true,
 					synchronize,
 					...(isLocalhost

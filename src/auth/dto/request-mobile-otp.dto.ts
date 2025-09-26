@@ -4,7 +4,8 @@ export class RequestMobileOtpDto {
 	@IsNotEmpty()
 	@IsString()
 	@Matches(/^[\+]?[0-9\s\-\(\)]{7,20}$/, {
-		message: 'Please provide a valid phone number (7-20 digits, may include +, spaces, hyphens, or parentheses)',
+		message:
+			'Please provide a valid phone number (7-20 digits, may include +, spaces, hyphens, or parentheses)',
 	})
 	phoneNumber: string;
 }
