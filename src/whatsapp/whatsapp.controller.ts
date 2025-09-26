@@ -8,6 +8,8 @@ import {
 	UnauthorizedException,
 	BadRequestException,
 	ConflictException,
+	Get,
+	UseGuards,
 } from '@nestjs/common';
 import type { Response, Request } from 'express';
 import { twiml, validateRequest } from 'twilio';
@@ -17,16 +19,22 @@ import { SmsService } from '../sms/sms.service';
 import { PatientDetailsService } from '../patient-details/patient-details.service';
 import { SlotService } from '../slot/slot.service';
 import { CreatePatientInfoDto } from '../patient-details/dto/create-patient-info.dto';
+import { WhatsappService } from './whatsapp.service';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { RolesGuard } from 'src/auth/guards/roles-base-authorization.guard';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { Role } from 'src/user/enum/role.enum';
 
 @Controller('whatsapp')
 export class WhatsappController {
-    constructor(
+	constructor(
 		private readonly userService: UserService,
 		private readonly configService: ConfigService,
-        private readonly SmsService: SmsService,
+		private readonly SmsService: SmsService,
 		private readonly patientDetailsService: PatientDetailsService,
-        private readonly slotService: SlotService,
-    ) {}
+		private readonly slotService: SlotService,
+		private readonly whatsappService: WhatsappService,
+	) {}
 
 	@Post('/sms')
 	async handleIncomingMessage(
@@ -73,22 +81,20 @@ export class WhatsappController {
 			const user = await this.userService.findByPhoneNumber(phoneNumber);
 			if (user) {
 				const incomingMsg = reqBody.Body.toLowerCase().replace(' ', '');
-				
+
 				console.log('Incoming message:', incomingMsg);
-				
+
 				if (incomingMsg.includes('hi')) {
-            	    console.log('Sending welcome template');
+					console.log('Sending welcome template');
 					await this.SmsService.welcometemplate(phoneNumber);
-					
-				} 
-				else if (incomingMsg.includes('bookappointment')) {
+				} else if (incomingMsg.includes('bookappointment')) {
 					//console.log('Booking appointment for:', phoneNumber);
 					await this.SmsService.concernTemplate(phoneNumber);
-				}
-				else if (incomingMsg.includes('cancelappointment')) {
+				} else if (incomingMsg.includes('cancelappointment')) {
 					// Show user's appointments for cancellation
-					const appointments = await this.patientDetailsService.getUserAppointments(user.id);
-					console.log('appointments',appointments);
+					const appointments =
+						await this.patientDetailsService.getUserAppointments(user.id);
+					console.log('appointments', appointments);
 					if (appointments.length === 0) {
 						twimlResponse.message('You have no active appointments to cancel.');
 					} else {
@@ -99,52 +105,79 @@ export class WhatsappController {
 							appointmentList += `   Time: ${apt.slot?.slot}\n`;
 							appointmentList += `   Concern: ${apt.concerns}\n\n`;
 						});
-						appointmentList += 'Reply with "CANCEL [appointment_id]" to cancel a specific appointment.';
+						appointmentList +=
+							'Reply with "CANCEL [appointment_id]" to cancel a specific appointment.';
 						twimlResponse.message(appointmentList);
 					}
-				}
-				else if (incomingMsg.startsWith('cancel') || incomingMsg.includes('CANCEL ')){
+				} else if (
+					incomingMsg.startsWith('cancel') ||
+					incomingMsg.includes('CANCEL ')
+				) {
 					// Extract appointment ID from message
-					const appointmentId = incomingMsg.replace(/^(cancel|CANCEL)\s+/i, '').trim();
-					
+					const appointmentId = incomingMsg
+						.replace(/^(cancel|CANCEL|Cancel)\s+/i, '')
+						.trim();
+					console.log('appointmentI jhjdjdh', appointmentId);
 					if (!appointmentId) {
-						twimlResponse.message('Please provide the appointment ID. Example: CANCEL abc123-def456-ghi789');
+						twimlResponse.message(
+							'Please provide the appointment ID. Example: CANCEL abc123-def456-ghi789',
+						);
 					} else {
 						try {
-							const cancelResult = await this.patientDetailsService.cancelAppointment(appointmentId, user.id);
+							const cancelResult =
+								await this.patientDetailsService.cancelAppointment(
+									appointmentId,
+									user.id,
+								);
+							console.log('cancelResult', cancelResult);
 							if (cancelResult.success) {
 								// Send SMS confirmation
 								await this.SmsService.cancelAppointmentTemplate(phoneNumber, {
 									appointmentId: cancelResult.appointmentId,
 									patientName: cancelResult.patientName,
 									appointmentDate: cancelResult.appointmentDate.toDateString(),
-									slot: cancelResult.slot || 'N/A'
+									slot: cancelResult.slot || 'N/A',
 								});
-								
-								twimlResponse.message(`✅ ${cancelResult.message}\n\nAppointment has been cancelled successfully.`);
+
+								twimlResponse.message(
+									`✅ ${cancelResult.message}\n\nAppointment has been cancelled successfully.`,
+								);
 							} else {
 								twimlResponse.message(`❌ ${cancelResult.message}`);
 							}
 						} catch (error) {
 							console.error('Error cancelling appointment:', error);
-							twimlResponse.message('❌ Failed to cancel appointment. Please check the appointment ID and try again.');
+							twimlResponse.message(
+								'❌ Failed to cancel appointment. Please check the appointment ID and try again.',
+							);
 						}
 					}
-				}
-				else if(incomingMsg.includes('checkstatus')) {
+				} else if (incomingMsg.includes('checkstatus')) {
 					//await this.SmsService.bookappointmenttemplate(phoneNumber);
-				}
-				else if (incomingMsg.includes('neck') || incomingMsg.includes('back') || incomingMsg.includes('sportsinjury') || incomingMsg.includes('shoulder') || incomingMsg.includes('others')) {
-					await this.userService.updateConversationState(phoneNumber, { currentConcern: incomingMsg });
+				} else if (
+					incomingMsg.includes('neck') ||
+					incomingMsg.includes('back') ||
+					incomingMsg.includes('sportsinjury') ||
+					incomingMsg.includes('shoulder') ||
+					incomingMsg.includes('others')
+				) {
+					await this.userService.updateConversationState(phoneNumber, {
+						currentConcern: incomingMsg,
+					});
 
-					const availableDates = await this.patientDetailsService.getAvailableDatesForNextDays(7);
-					console.log('availableDates',availableDates);
+					const availableDates =
+						await this.patientDetailsService.getAvailableDatesForNextDays(7);
+					console.log('availableDates', availableDates);
 					if (availableDates.length >= 3) {
 						// If we have 3 or more dates, use the template with quick reply buttons
-						await this.SmsService.appointmentdatetemplate(phoneNumber, availableDates);
+						await this.SmsService.appointmentdatetemplate(
+							phoneNumber,
+							availableDates,
+						);
 					} else if (availableDates.length > 0) {
 						// If we have 1 or 2 dates, send a plain text message
-						let message = 'Great! When would you like to book your appointment? Please reply with one of the available dates below (YYYY-MM-DD):\n\n';
+						let message =
+							'Great! When would you like to book your appointment? Please reply with one of the available dates below (YYYY-MM-DD):\n\n';
 						message += availableDates.join('\n');
 						twimlResponse.message(message);
 					} else {
@@ -153,66 +186,84 @@ export class WhatsappController {
 							'Sorry, no appointments are available in the next 7 days. Please try again later.',
 						);
 					}
-				}
-                
-				else if (incomingMsg.match(/\d{4}-\d{2}-\d{2}/)) {
-                    const dateStr = incomingMsg;
-                    await this.userService.updateConversationState(phoneNumber, {
-                      currentAppointmentDate: dateStr,
-                    });
-
-                    // Fetch available slots for that day and send options
-                    const availableSlots = await this.slotService.findAvailableByDate(dateStr);
-                    if (availableSlots.length === 0) {
-                        twimlResponse.message('No slots available for that date. Please choose another date.');
-                    } else {
-                        const slotList = availableSlots
-                          .map((s) => `- ${s.slot}`)
-                          .join('\n');
-                        const msg = `Available slots on ${dateStr}:\n\n${slotList}\n\nPlease reply with your preferred time exactly as shown (e.g., 10:00 AM).`;
-                        twimlResponse.message(msg);
-                    }
-                  }
-				  // Use the parser to check if the message contains a valid slot
-				  else if (this.parseAppointmentSlot(incomingMsg)) {
-					console.log('incomingMsg appointment slot',incomingMsg);
+				} else if (incomingMsg.match(/\d{4}-\d{2}-\d{2}/)) {
+					const dateStr = incomingMsg;
 					await this.userService.updateConversationState(phoneNumber, {
-					  currentSlot: incomingMsg,
+						currentAppointmentDate: dateStr,
 					});
-				  
+
+					// Fetch available slots for that day and send options
+					const availableSlots =
+						await this.slotService.findAvailableByDate(dateStr);
+					if (availableSlots.length === 0) {
+						twimlResponse.message(
+							'No slots available for that date. Please choose another date.',
+						);
+					} else {
+						const slotList = availableSlots
+							.map((s) => `- ${s.slot}`)
+							.join('\n');
+						const msg = `Available slots on ${dateStr}:\n\n${slotList}\n\nPlease reply with your preferred time exactly as shown (e.g., 10:00 AM).`;
+						twimlResponse.message(msg);
+					}
+				}
+				// Use the parser to check if the message contains a valid slot
+				else if (this.parseAppointmentSlot(incomingMsg)) {
+					console.log('incomingMsg appointment slot', incomingMsg);
+					await this.userService.updateConversationState(phoneNumber, {
+						currentSlot: incomingMsg,
+					});
+
 					// Fetch full state
-					const state = await this.userService.getConversationState(phoneNumber);
+					const state =
+						await this.userService.getConversationState(phoneNumber);
 					console.log('Attempting to book appointment:', phoneNumber, state);
 					//console.log('user id',user.id);
 					const appointmentResult = await this.createAppointmentWithRetry(
-					  phoneNumber,
-					  state.currentConcern!,
-					  state.currentAppointmentDate!,
-					  state.currentSlot!,
-					  user.id,
+						phoneNumber,
+						state.currentConcern!,
+						state.currentAppointmentDate!,
+						state.currentSlot!,
+						user.id,
 					);
-					console.log('appointmentResult',appointmentResult);
+					console.log('appointmentResult', appointmentResult);
 					if (appointmentResult.success) {
-					  twimlResponse.message(
-						`✅ ${appointmentResult.message}\n\nAppointment ID: ${appointmentResult.appointmentId}\n\nThank you for booking with us!`
-					  );
-					  await this.userService.clearConversationState(phoneNumber);
+						twimlResponse.message(
+							`✅ ${appointmentResult.message}\n\nAppointment ID (tap and hold to copy):\n\n\u0060\u0060\u0060\n${appointmentResult.appointmentId}\n\u0060\u0060\u0060\n\nThank you for booking with us!`,
+						);
+						await this.userService.clearConversationState(phoneNumber);
 					} else {
-					  twimlResponse.message(
-						`❌ ${appointmentResult.message}\n\nPlease try booking again with a different slot.`
-					  );
+						twimlResponse.message(
+							`❌ ${appointmentResult.message}\n\nPlease try booking again with a different slot.`,
+						);
 					}
-				  }
-				  
-				else {
+				} else {
 					twimlResponse.message(
 						"I didn’t understand. Reply 'Hi' to see options.",
 					);
+					// Record unhandled message for follow-up
+					await this.whatsappService.recordUnhandledMessage({
+						userId: user.id,
+						appointmentId: null,
+						phoneNumber,
+						message:
+							(typeof reqBody.Body === 'string' ? reqBody.Body : '').trim() ||
+							'(empty)',
+					});
 				}
 			} else {
 				twimlResponse.message(
 					"Looks like you're not registered yet. Please sign up here: https://your-website.com/register",
 				);
+				// Store unknown user message too
+				await this.whatsappService.recordUnhandledMessage({
+					userId: null,
+					appointmentId: null,
+					phoneNumber,
+					message:
+						(typeof reqBody.Body === 'string' ? reqBody.Body : '').trim() ||
+						'(empty)',
+				});
 			}
 		} catch (err) {
 			console.error('DB Error:', err);
@@ -220,6 +271,13 @@ export class WhatsappController {
 		}
 
 		res.type('text/xml').send(twimlResponse.toString());
+	}
+
+	@Get('unhandled')
+	@UseGuards(JwtAuthGuard, RolesGuard)
+	@Roles(Role.ADMIN, Role.SUPERADMIN)
+	async listUnhandled() {
+		return this.whatsappService.listUnhandledMessages();
 	}
 
 	/**
@@ -240,7 +298,8 @@ export class WhatsappController {
 			if (!parsedDate) {
 				return {
 					success: false,
-					message: 'Invalid appointment date format. Please use YYYY-MM-DD format.',
+					message:
+						'Invalid appointment date format. Please use YYYY-MM-DD format.',
 				};
 			}
 
@@ -249,16 +308,21 @@ export class WhatsappController {
 			if (!parsedSlot) {
 				return {
 					success: false,
-					message: 'Invalid appointment slot. Please select from available slots.',
+					message:
+						'Invalid appointment slot. Please select from available slots.',
 				};
 			}
 
 			// Additional concurrency check - verify slot availability before attempting to book
-			const isSlotAvailable = await this.checkSlotAvailability(parsedDate, parsedSlot);
+			const isSlotAvailable = await this.checkSlotAvailability(
+				parsedDate,
+				parsedSlot,
+			);
 			if (!isSlotAvailable) {
 				return {
 					success: false,
-					message: 'Sorry, this time slot is no longer available. Please choose another slot.',
+					message:
+						'Sorry, this time slot is no longer available. Please choose another slot.',
 				};
 			}
 
@@ -287,20 +351,26 @@ export class WhatsappController {
 				appointmentId: appointment.appointment_id,
 			};
 		} catch (error) {
-			console.error('Error creating appointment:', error?.message || error, error?.stack);
-			
+			console.error(
+				'Error creating appointment:',
+				error?.message || error,
+				error?.stack,
+			);
+
 			// Handle specific error types with more detailed messages
 			if (error.message?.includes('already booked')) {
 				return {
 					success: false,
-					message: 'Sorry, this time slot was just booked by another user. Please choose another slot.',
+					message:
+						'Sorry, this time slot was just booked by another user. Please choose another slot.',
 				};
 			}
-			
+
 			if (error.message?.includes('does not exist')) {
 				return {
 					success: false,
-					message: 'The requested appointment slot is not available. Please choose from available slots.',
+					message:
+						'The requested appointment slot is not available. Please choose from available slots.',
 				};
 			}
 
@@ -308,7 +378,8 @@ export class WhatsappController {
 			if (error.code === '23505' || error.message?.includes('duplicate key')) {
 				return {
 					success: false,
-					message: 'This slot was just booked by another user. Please try a different time slot.',
+					message:
+						'This slot was just booked by another user. Please try a different time slot.',
 				};
 			}
 
@@ -333,7 +404,7 @@ export class WhatsappController {
 		maxRetries: number = 3,
 	): Promise<{ success: boolean; message: string; appointmentId?: string }> {
 		let lastError: any;
-		
+
 		for (let attempt = 1; attempt <= maxRetries; attempt++) {
 			try {
 				const result = await this.createAppointment(
@@ -343,38 +414,41 @@ export class WhatsappController {
 					slot,
 					userId,
 				);
-				
+
 				// If successful, return immediately
 				if (result.success) {
 					return result;
 				}
-				
+
 				// If it's a slot conflict, don't retry
-				if (result.message.includes('already booked') || 
+				if (
+					result.message.includes('already booked') ||
 					result.message.includes('no longer available') ||
-					result.message.includes('just booked by another user')) {
+					result.message.includes('just booked by another user')
+				) {
 					return result;
 				}
-				
+
 				// For other errors, store the error and continue to retry
 				lastError = new Error(result.message);
-				
 			} catch (error) {
 				lastError = error;
 				console.error(`Appointment creation attempt ${attempt} failed:`, error);
 			}
-			
+
 			// If this isn't the last attempt, wait before retrying
 			if (attempt < maxRetries) {
 				const delay = Math.pow(2, attempt - 1) * 100; // Exponential backoff: 100ms, 200ms, 400ms
-				await new Promise(resolve => setTimeout(resolve, delay));
+				await new Promise((resolve) => setTimeout(resolve, delay));
 			}
 		}
-		
+
 		// If all retries failed, return the last error
 		return {
 			success: false,
-			message: lastError?.message || 'Failed to book appointment after multiple attempts. Please try again later.',
+			message:
+				lastError?.message ||
+				'Failed to book appointment after multiple attempts. Please try again later.',
 		};
 	}
 
@@ -382,17 +456,24 @@ export class WhatsappController {
 	 * Check if a slot is available before attempting to book
 	 * This provides an additional layer of concurrency control
 	 */
-	private async checkSlotAvailability(appointmentDate: string, slot: string): Promise<boolean> {
+	private async checkSlotAvailability(
+		appointmentDate: string,
+		slot: string,
+	): Promise<boolean> {
 		try {
 			// Get bookings for the specific date to check availability
-			const bookings = await this.patientDetailsService.getBookingByDate(appointmentDate);
-			
+			const bookings =
+				await this.patientDetailsService.getBookingByDate(appointmentDate);
+
 			// Check if the specific slot is already booked
-			const isSlotBooked = bookings.some(booking => 
-				booking.slot?.slot === slot && 
-				(booking.status === 'booked' || booking.status === 'approved' || booking.status === 'completed')
+			const isSlotBooked = bookings.some(
+				(booking) =>
+					booking.slot?.slot === slot &&
+					(booking.status === 'booked' ||
+						booking.status === 'approved' ||
+						booking.status === 'completed'),
 			);
-			
+
 			return !isSlotBooked;
 		} catch (error) {
 			console.error('Error checking slot availability:', error);

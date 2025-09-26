@@ -25,8 +25,7 @@ import { BillingModule } from './billing/billing.module';
 import { NotificationController } from './notification/notification.controller';
 import { NotificationModule } from './notification/notification.module';
 import { AppController } from './app.controller';
-import { WhatsappController } from './whatsapp/whatsapp.controller';
-import { WhatsappService } from './whatsapp/whatsapp.service';
+// WhatsApp controllers and providers are managed via WhatsappModule
 
 
 @Module({
@@ -54,7 +53,7 @@ import { WhatsappService } from './whatsapp/whatsapp.service';
 		
 
 	],
-	controllers: [NotificationController, AppController, WhatsappController],
-	providers: [WhatsappService],
+	controllers: [NotificationController, AppController],
+	providers: [],
 })
 export class AppModule {}
