@@ -16,7 +16,7 @@ import { DoctorModule } from './doctor/doctor.module';
 import { SlotModule } from './slot/slot.module';
 import { SessionModule } from './session/session.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
-import { WhatsappApiModule } from './whatsapp_api/whatsapp-api.module';
+
 // import { SmsService } from './sms/sms.service';
 // import { UserService } from './user/user.service';
 
@@ -42,7 +42,7 @@ import { AppController } from './app.controller';
 		SlotModule,
 		SessionModule,
 		WhatsappModule,
-		WhatsappApiModule,
+		
 		PatientDetailsModule,
 		ThrottlerModule.forRoot([{
 			ttl: 60,

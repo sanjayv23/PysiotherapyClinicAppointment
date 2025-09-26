@@ -6,15 +6,20 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 	imports: [
 		TypeOrmModule.forRootAsync({
 			useFactory: (configService: ConfigService) => {
+				
 				const databaseUrl = configService.get<string>('DATABASE_URL');
 				console.log('databaseUrl', databaseUrl);
 
+				const synchronizeEnv = configService.get<string>('DB_SYNCHRONIZE');
+				const synchronize = synchronizeEnv 
+					? synchronizeEnv.toLowerCase() === 'true' 
+					: process.env.NODE_ENV === 'development';
 				if (databaseUrl) {
 					return {
 						type: 'postgres',
 						url: databaseUrl,
 						autoLoadEntities: true,
-						synchronize: configService.getOrThrow('DB_SYNCHRONIZE'),
+						synchronize:synchronize,
 						ssl: {
 							rejectUnauthorized: false, // required for Render managed Postgres
 						},

@@ -30,7 +30,10 @@ export class JwtAuthGuard implements CanActivate {
 		request['user'] = {
 			id: session.user.id,
 			name: session.user.name,
+			email: session.user.email,
+			phoneNumber: session.user.phoneNumber,
 			role: session.user.role,
+			isOtpVerified: session.user.isOtpVerified,
 		};
 		request['session'] = session;
 		// console.log('session is', session);

@@ -1,7 +1,7 @@
 import * as nodeCrypto from 'crypto';
 // polyfills.ts
-// import { randomUUID } from "crypto";
-// (global as any).crypto = { randomUUID };
+ import { randomUUID } from "crypto";
+(global as any).crypto = { randomUUID };
 
 // make Node's crypto available globally (for libs like @nestjs/typeorm)
 

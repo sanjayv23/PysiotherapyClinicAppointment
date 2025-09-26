@@ -97,7 +97,8 @@ export class WhatsappController {
 					console.log('appointments', appointments);
 					if (appointments.length === 0) {
 						twimlResponse.message('You have no active appointments to cancel.');
-					} else {
+					} 
+					else {
 						let appointmentList = 'Your active appointments:\n\n';
 						appointments.forEach((apt, index) => {
 							appointmentList += `${index + 1}. ID: ${apt.appointment_id}\n`;
