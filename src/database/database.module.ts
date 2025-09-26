@@ -15,8 +15,8 @@ import { LoggerService } from 'src/logging/logger.service';
 				const databaseUrl = configService.get<string>('DATABASE_URL');
 				// Make DB_SYNCHRONIZE optional with sensible defaults
 				const synchronizeEnv = configService.get<string>('DB_SYNCHRONIZE');
-				const synchronize = synchronizeEnv 
-					? synchronizeEnv.toLowerCase() === 'true' 
+				const synchronize = synchronizeEnv
+					? synchronizeEnv.toLowerCase() === 'true'
 					: process.env.NODE_ENV === 'development'; // Default to true in dev, false in prod
 
 				loggerService.logDatabase('Database configuration loaded', {
@@ -65,7 +65,10 @@ import { LoggerService } from 'src/logging/logger.service';
 				// Use more flexible environment variable handling
 				const host = configService.get('POSTGRES_HOST', 'localhost');
 				const port = parseInt(configService.get('POSTGRES_PORT', '5432'), 10);
-				const database = configService.get('POSTGRES_DB', 'clinic_appointment_booking');
+				const database = configService.get(
+					'POSTGRES_DB',
+					'clinic_appointment_booking',
+				);
 				const username = configService.get('POSTGRES_USER', 'postgres');
 				const password = configService.get('POSTGRES_PASSWORD', '');
 				const isLocalhost = host === 'localhost' || host === '127.0.0.1';
@@ -83,7 +86,9 @@ import { LoggerService } from 'src/logging/logger.service';
 
 				// Warn if password is missing
 				if (!password) {
-					loggerService.warn('POSTGRES_PASSWORD is not set - this may cause connection issues');
+					loggerService.warn(
+						'POSTGRES_PASSWORD is not set - this may cause connection issues',
+					);
 				}
 
 				return {

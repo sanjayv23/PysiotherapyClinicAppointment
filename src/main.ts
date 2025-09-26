@@ -27,7 +27,6 @@ let cachedServer;
 async function createNestServer() {
 	let loggerService: LoggerService | null = null;
 
-
 	try {
 		const expressApp = express();
 		expressApp.use(cookieParser());
@@ -62,7 +61,8 @@ async function createNestServer() {
 		app.use(cookieParser());
 
 		// Read CORS origins from environment variable
-		const corsOriginsEnv = process.env.ALLOWED_ORIGINS || 'http://localhost:3000';
+		const corsOriginsEnv =
+			process.env.ALLOWED_ORIGINS || 'http://localhost:3000';
 		const corsOrigins = corsOriginsEnv
 			.split(',')
 			.map((origin) => origin.trim());
