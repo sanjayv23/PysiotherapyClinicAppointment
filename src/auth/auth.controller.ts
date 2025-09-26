@@ -70,10 +70,10 @@ export class AuthController {
 			secure: false,
 			sameSite: 'lax',
 			maxAge: 24 * 60 * 60 * 1000,
-			path:'/'
+			path: '/',
 		});
-		console.error("cookie is not stored")
-		console.log(result)
+		console.error('cookie is not stored');
+		console.log(result);
 		return result;
 	}
 

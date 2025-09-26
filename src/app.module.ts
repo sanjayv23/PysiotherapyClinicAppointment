@@ -15,7 +15,7 @@ import { SmsModule } from './sms/sms.module';
 import { DoctorModule } from './doctor/doctor.module';
 import { SlotModule } from './slot/slot.module';
 import { SessionModule } from './session/session.module';
-import { WhatsappModule } from './whatsapp/whatsapp.module';
+
 
 // import { SmsService } from './sms/sms.service';
 // import { UserService } from './user/user.service';
@@ -25,12 +25,15 @@ import { BillingModule } from './billing/billing.module';
 import { NotificationController } from './notification/notification.controller';
 import { NotificationModule } from './notification/notification.module';
 import { AppController } from './app.controller';
-// WhatsApp controllers and providers are managed via WhatsappModule
-
+import { WhatsappController } from './whatsapp/whatsapp.controller';
+import { WhatsappService } from './whatsapp/whatsapp.service';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
+import { LoggingModule } from './logging/logging.module';
 
 @Module({
 	imports: [
 		ConfigModule.forRoot({ isGlobal: true }),
+		LoggingModule,
 		DatabaseModule,
 		UserModule,
 		SeedModule,
@@ -44,14 +47,15 @@ import { AppController } from './app.controller';
 		WhatsappModule,
 		
 		PatientDetailsModule,
-		ThrottlerModule.forRoot([{
-			ttl: 60,
-			limit:1
-		}]),
+		ThrottlerModule.forRoot([
+			{
+				ttl: 60,
+				limit: 1,
+			},
+		]),
 		BillingModule,
 		NotificationModule,
-		
-
+		WhatsappModule,
 	],
 	controllers: [NotificationController, AppController],
 	providers: [],

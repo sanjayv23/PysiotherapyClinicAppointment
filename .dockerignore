@@ -6,3 +6,5 @@ dist
 Dockerfile
 .env
 README.md
+logs
+*.log
