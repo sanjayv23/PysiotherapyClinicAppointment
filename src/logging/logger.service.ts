@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import * as winston from 'winston';
 import DailyRotateFile from 'winston-daily-rotate-file';
 import * as path from 'path';
+import * as fs from 'fs';
 
 export interface LogContext {
 	userId?: string;
@@ -29,9 +30,8 @@ export class LoggerService implements NestLoggerService {
 
 	private createWinstonLogger(): winston.Logger {
 		const logDir = this.configService.get('LOG_DIR', 'logs');
-		
+
 		// Ensure log directory exists
-		const fs = require('fs');
 		if (!fs.existsSync(logDir)) {
 			fs.mkdirSync(logDir, { recursive: true });
 		}
@@ -45,14 +45,16 @@ export class LoggerService implements NestLoggerService {
 					format: winston.format.combine(
 						winston.format.timestamp(),
 						winston.format.colorize(),
-						winston.format.printf(({ timestamp, level, message, context, ...meta }) => {
-							let log = `${timestamp} [${level}] ${message}`;
-							if (context) log += ` [${context}]`;
-							if (Object.keys(meta).length) log += ` ${JSON.stringify(meta)}`;
-							return log;
-						})
+						winston.format.printf(
+							({ timestamp, level, message, context, ...meta }) => {
+								let log = `${timestamp} [${level}] ${message}`;
+								if (context) log += ` [${context}]`;
+								if (Object.keys(meta).length) log += ` ${JSON.stringify(meta)}`;
+								return log;
+							},
+						),
 					),
-				})
+				}),
 			);
 		}
 
@@ -60,7 +62,7 @@ export class LoggerService implements NestLoggerService {
 		const fileFormat = winston.format.combine(
 			winston.format.timestamp(),
 			winston.format.errors({ stack: true }),
-			winston.format.json()
+			winston.format.json(),
 		);
 
 		// General application logs
@@ -72,7 +74,7 @@ export class LoggerService implements NestLoggerService {
 				maxSize: '20m',
 				format: fileFormat,
 				level: 'info',
-			})
+			}),
 		);
 
 		// Error logs
@@ -84,7 +86,7 @@ export class LoggerService implements NestLoggerService {
 				maxSize: '20m',
 				format: fileFormat,
 				level: 'error',
-			})
+			}),
 		);
 
 		// Authentication logs
@@ -96,7 +98,7 @@ export class LoggerService implements NestLoggerService {
 				maxSize: '20m',
 				format: fileFormat,
 				level: 'info',
-			})
+			}),
 		);
 
 		// Database logs
@@ -108,7 +110,7 @@ export class LoggerService implements NestLoggerService {
 				maxSize: '20m',
 				format: fileFormat,
 				level: 'debug',
-			})
+			}),
 		);
 
 		// Communication logs (email, SMS, etc.)
@@ -120,7 +122,7 @@ export class LoggerService implements NestLoggerService {
 				maxSize: '20m',
 				format: fileFormat,
 				level: 'info',
-			})
+			}),
 		);
 
 		return winston.createLogger({
@@ -185,7 +187,13 @@ export class LoggerService implements NestLoggerService {
 		this.logger.info(message, { ...context, category: 'communication' });
 	}
 
-	logApiRequest(method: string, url: string, statusCode: number, responseTime: number, context: LogContext = {}): void {
+	logApiRequest(
+		method: string,
+		url: string,
+		statusCode: number,
+		responseTime: number,
+		context: LogContext = {},
+	): void {
 		this.logger.info(`${method} ${url} ${statusCode} - ${responseTime}ms`, {
 			...context,
 			category: 'api',
@@ -196,7 +204,12 @@ export class LoggerService implements NestLoggerService {
 		});
 	}
 
-	logBusinessEvent(event: string, entity: string, entityId: string, context: LogContext = {}): void {
+	logBusinessEvent(
+		event: string,
+		entity: string,
+		entityId: string,
+		context: LogContext = {},
+	): void {
 		this.logger.info(`${event}: ${entity}`, {
 			...context,
 			category: 'business',
@@ -206,8 +219,13 @@ export class LoggerService implements NestLoggerService {
 		});
 	}
 
-	logSecurityEvent(event: string, severity: 'low' | 'medium' | 'high' | 'critical', context: LogContext = {}): void {
-		const logLevel = severity === 'critical' || severity === 'high' ? 'error' : 'warn';
+	logSecurityEvent(
+		event: string,
+		severity: 'low' | 'medium' | 'high' | 'critical',
+		context: LogContext = {},
+	): void {
+		const logLevel =
+			severity === 'critical' || severity === 'high' ? 'error' : 'warn';
 		this.logger[logLevel](`Security Event: ${event}`, {
 			...context,
 			category: 'security',

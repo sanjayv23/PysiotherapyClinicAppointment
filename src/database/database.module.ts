@@ -26,7 +26,7 @@ import { LoggerService } from 'src/logging/logger.service';
 					nodeEnv: process.env.NODE_ENV,
 				});
 
-				if (databaseUrl) {
+				if (databaseUrl && process.env.NODE_ENV !== 'development') {
 					// Parse URL to log connection details (without sensitive info)
 					const url = new URL(databaseUrl);
 					const isLocalhost =
@@ -69,8 +69,8 @@ import { LoggerService } from 'src/logging/logger.service';
 					'POSTGRES_DB',
 					'clinic_appointment_booking',
 				);
-				const username = configService.get('POSTGRES_USER', 'postgres');
-				const password = configService.get('POSTGRES_PASSWORD', '');
+				const username = configService.get('POSTGRES_USER', 'root');
+				const password = configService.get('POSTGRES_PASSWORD', 'root');
 				const isLocalhost = host === 'localhost' || host === '127.0.0.1';
 
 				loggerService.logDatabase('Using individual connection parameters', {
