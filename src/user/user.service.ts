@@ -48,7 +48,7 @@ export class UserService {
 				{ email: createUserDto.email },
 			],
 		});
-		if(! await this.isValidDate(createUserDto.bdDate)){
+		if (!(await this.isValidDate(createUserDto.bdDate))) {
 			throw new BadRequestException('Date should be in yyyy-mm-dd format');
 		}
 
@@ -150,35 +150,32 @@ export class UserService {
 		return this.userRepository.save(createAdmin);
 	}
 
-	
-	
-	  async updateConversationState(
+	async updateConversationState(
 		phoneNumber: string,
 		updates: Partial<User>,
-	  ): Promise<User> {
+	): Promise<User> {
 		const user = await this.findByPhoneNumber(phoneNumber);
 		if (!user) throw new Error('User not found');
-	
+
 		Object.assign(user, updates);
 		return this.userRepository.save(user);
-	  }
-	
-	  async getConversationState(phoneNumber: string): Promise<Partial<User>> {
+	}
+
+	async getConversationState(phoneNumber: string): Promise<Partial<User>> {
 		const user = await this.findByPhoneNumber(phoneNumber);
 		if (!user) throw new Error('User not found');
 		return {
-		  currentConcern: user.currentConcern,
-		  currentAppointmentDate: user.currentAppointmentDate,
-		  currentSlot: user.currentSlot,
+			currentConcern: user.currentConcern,
+			currentAppointmentDate: user.currentAppointmentDate,
+			currentSlot: user.currentSlot,
 		};
-	  }
-	
-	  async clearConversationState(phoneNumber: string): Promise<User> {
-		return this.updateConversationState(phoneNumber, {
-		  currentConcern: null,
-		  currentAppointmentDate: null,
-		  currentSlot: null,
-		});
-	  }
+	}
 
+	async clearConversationState(phoneNumber: string): Promise<User> {
+		return this.updateConversationState(phoneNumber, {
+			currentConcern: null,
+			currentAppointmentDate: null,
+			currentSlot: null,
+		});
+	}
 }

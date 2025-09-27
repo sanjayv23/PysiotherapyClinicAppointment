@@ -15,8 +15,8 @@ export class EmailService implements OnModuleInit {
 	async onModuleInit() {
 		this.loggerService.logCommunication('Email service initialization started');
 
-		if (
-			process.env.NODE_ENV === 'devleopment' &&
+	if (
+			process.env.NODE_ENV === 'development' &&
 			!this.configService.get('EMAIL_HOST')
 		) {
 			try {
@@ -51,31 +51,37 @@ export class EmailService implements OnModuleInit {
 			const user = this.configService.getOrThrow<string>('EMAIL_USER');
 			const pass = this.configService.getOrThrow<string>('EMAIL_PASS');
 
+			// Use alternative port for production (non-development) environments like Render
+			const isProduction = process.env.NODE_ENV !== 'development';
+			const actualPort = isProduction && host === 'smtp.gmail.com' ? 2587 : port;
+			
 			const transporter: Transporter<SentMessageInfo> =
 				nodemailer.createTransport({
 					host,
-					port,
-					secure: port === 465, // true for 465, false for other ports
+					port: actualPort,
+					secure: actualPort === 465, // true for 465, false for other ports
 					auth: {
 						user,
 						pass,
 					},
 					requireTLS: true,
-					connectionTimeout: 30000,
-					greetingTimeout: 15000,
-					socketTimeout: 60000,
+					connectionTimeout: 60000, // Increased for production
+					greetingTimeout: 30000,
+					socketTimeout: 90000,
 					family: 4, // force IPv4 in Render, avoids IPv6 stalls
-					logger: true, // optional: log SMTP conversation
-					debug: true,
+					logger: isProduction, // Enable logging in production
+					debug: !isProduction, // Enable debug only in development
 				});
 
 			this.transporter = transporter;
 
 			this.loggerService.logCommunication('SMTP transporter configured', {
 				host,
-				port,
+				port: actualPort,
+				originalPort: port,
 				user: user.replace(/(.{3}).*(.{3})@/, '$1***$2@'), // Mask email for security
-				secure: port === 465,
+				secure: actualPort === 465,
+				isProduction,
 			});
 		} catch (error) {
 			this.loggerService.logError('Failed to configure SMTP transporter', {
