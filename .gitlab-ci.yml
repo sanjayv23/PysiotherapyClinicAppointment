@@ -34,11 +34,6 @@ deploy_production:
     - curl -X POST "https://api.render.com/deploy/$PROD_RENDER_BACKEND_SERVICE_ID?key=$PROD_RENDER_BACKEND_API_KEY"
   rules:
     - if: $CI_COMMIT_REF_NAME == "main"
-      when: manual
-  environment:
-    name: production
-    url: $PROD_DEPLOYMENT_URL
-    deployment_tier: production
 
 # Deploy job for staging (stage branch)
 deploy_staging:
@@ -48,8 +43,4 @@ deploy_staging:
     - echo "Triggering staging Render backend deploy..."
     - curl -X POST "https://api.render.com/deploy/$STAGE_RENDER_BACKEND_SERVICE_ID?key=$STAGE_RENDER_BACKEND_API_KEY"
   rules:
-    - if: $CI_COMMIT_REF_NAME == "stage"
-  environment:
-    name: staging
-    url: $STAGING_DEPLOYMENT_URL
-    deployment_tier: staging
+    - if: $CI_COMMIT_REF_NAME == "Stage"
