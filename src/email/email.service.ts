@@ -2,10 +2,12 @@ import { OnModuleInit, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import nodemailer, { Transporter, SentMessageInfo } from 'nodemailer';
 import { LoggerService } from 'src/logging/logger.service';
+import { Resend } from 'resend';
 
 @Injectable()
 export class EmailService implements OnModuleInit {
 	private transporter: Transporter<SentMessageInfo>;
+	private resend: Resend;
 
 	constructor(
 		private readonly configService: ConfigService,
@@ -14,6 +16,21 @@ export class EmailService implements OnModuleInit {
 
 	async onModuleInit() {
 		this.loggerService.logCommunication('Email service initialization started');
+
+		// Initialize Resend for production
+		const resendApiKey = this.configService.get<string>('RESEND_API_KEY');
+		if (resendApiKey) {
+			this.resend = new Resend(resendApiKey);
+			this.loggerService.logCommunication('Resend service initialized', {
+				category: 'communication',
+				service: 'resend'
+			});
+		} else {
+			this.loggerService.logCommunication('Resend API key not found, will use SMTP fallback', {
+				category: 'communication',
+				service: 'resend'
+			});
+		}
 
 	if (
 			process.env.NODE_ENV === 'development' &&
@@ -94,12 +111,89 @@ export class EmailService implements OnModuleInit {
 
 	async sendMail(params: { to: string; subject: string; text: string }) {
 		const { to, subject, text } = params;
+		const isProduction = process.env.NODE_ENV !== 'development';
+		
+		// Try Resend first in production if available
+		if (isProduction && this.resend) {
+			try {
+				return await this.sendViaResend(params);
+			} catch (error) {
+				this.loggerService.logError('Resend failed, falling back to SMTP', {
+					error: error.message,
+					category: 'communication',
+				});
+				// Continue to SMTP fallback
+			}
+		}
+		
+		// Use SMTP as fallback or for development
+		return this.sendViaSMTP(params);
+	}
+
+	private async sendViaResend(params: { to: string; subject: string; text: string }) {
+		const { to, subject, text } = params;
 		const startTime = Date.now();
 
-		this.loggerService.logCommunication('Email sending initiated', {
+		this.loggerService.logCommunication('Resend email sending initiated', {
+			to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'),
+			subject,
+			textLength: text.length,
+			category: 'communication',
+		});
+
+		try {
+			const from = this.configService.get<string>('EMAIL_FROM') || 'onboarding@resend.dev';
+			
+			const { data, error } = await this.resend.emails.send({
+				from,
+				to: [to],
+				subject,
+				text,
+			});
+
+			if (error) {
+				throw new Error(`Resend API error: ${error.message}`);
+			}
+
+			const responseTime = Date.now() - startTime;
+
+			this.loggerService.logCommunication('Email sent successfully via Resend', {
+				to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'),
+				subject,
+				messageId: data?.id,
+				responseTime,
+				category: 'communication',
+			});
+
+			return {
+				messageId: data?.id,
+				accepted: [to],
+				rejected: [],
+			};
+		} catch (error) {
+			const responseTime = Date.now() - startTime;
+			
+			this.loggerService.logError('Resend email sending failed', {
+				to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'),
+				subject,
+				error: error.message,
+				responseTime,
+				category: 'communication',
+			});
+
+			throw error;
+		}
+	}
+
+	private async sendViaSMTP(params: { to: string; subject: string; text: string }) {
+		const { to, subject, text } = params;
+		const startTime = Date.now();
+
+		this.loggerService.logCommunication('SMTP email sending initiated', {
 			to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'), // Mask email for security
 			subject,
 			textLength: text.length,
+			category: 'communication',
 		});
 
 		try {
@@ -113,6 +207,7 @@ export class EmailService implements OnModuleInit {
 				this.loggerService.logCommunication('Ethereal preview URL generated', {
 					previewUrl,
 					to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'),
+					category: 'communication',
 				});
 			}
 
@@ -123,6 +218,7 @@ export class EmailService implements OnModuleInit {
 				responseTime,
 				accepted: info.accepted?.length || 0,
 				rejected: info.rejected?.length || 0,
+				category: 'communication',
 			});
 
 			return info;
@@ -135,6 +231,7 @@ export class EmailService implements OnModuleInit {
 				error: error.message,
 				stack: error.stack,
 				responseTime,
+				category: 'communication',
 			});
 
 			throw error;
