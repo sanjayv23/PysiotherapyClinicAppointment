@@ -81,8 +81,8 @@ export class PatientDetailsController {
 		}
 	}
 	@Get('live-status')
-	getUserStatus() {
-		return this.data.findNextUpcomingSlot();
+	getUserStatus(){
+		return this.data.findNextUpcomingSlot()
 	}
 
 	@Get(':id')
@@ -133,4 +133,6 @@ export class PatientDetailsController {
 	cancelBooking(@Param('id') id: string) {
 		return this.data.cancelBooking(id);
 	}
+
+	
 }

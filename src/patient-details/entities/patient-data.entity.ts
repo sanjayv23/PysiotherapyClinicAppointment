@@ -59,14 +59,14 @@ export class PatientEntity {
 	@Column({ type: 'bigint' })
 	phone_number: number;
 
-	@Column()
-	user: string; // "new_user" | "existing_user"
+  @Column()
+  user: string;   // "new_user" | "existing_user"
 
 	@Column()
 	email: string;
 
-	@OneToMany(() => AppointmentEntity, (appointment) => appointment.patient)
-	appointments: AppointmentEntity[];
+  // @OneToMany(() => AppointmentEntity, (appointment) => appointment.patient)
+  // appointments: AppointmentEntity[];
 
 	@CreateDateColumn()
 	createdAt: Date;

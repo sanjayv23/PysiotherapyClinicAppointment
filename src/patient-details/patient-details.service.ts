@@ -94,10 +94,10 @@ export class PatientDetailsService {
 						email: data.email ?? '',
 						user: userType,
 					});
-					const savedPatient = await transactionalEntityManager.save(
-						PatientEntity,
-						patient,
-					);
+					// const savedPatient = await transactionalEntityManager.save(
+					// 	PatientEntity,
+					// 	patient,
+					// );
 
 					// Step 4: Create Appointment and link the slot
 					const appointment = transactionalEntityManager.create(
@@ -249,11 +249,11 @@ export class PatientDetailsService {
 				payment: true,
 				concerns: true,
 				additional_notes: true,
-				patient: {
-					name: true,
-					phone_number: true,
-					email: true,
-				},
+				// patient: {
+				// 	name: true,
+				// 	phone_number: true,
+				// 	email: true,
+				// },
 			},
 			order: { appointmentDate: 'ASC' },
 		});
@@ -445,5 +445,60 @@ export class PatientDetailsService {
 			throw new BadRequestException(error.message);
 		}
 	}
+	async findAllStatus() {
+		const appointments = await this.appointmentRepo.find({
+			relations: ['slot'],
+		});
+		return appointments.map((a) => ({
+			slot: a.slot,
+			status: a.status,
+		}));
+	}
+	async findNextUpcomingSlot() {
+		const now = new Date();
+		const startOfToday = new Date(
+			now.getFullYear(),
+			now.getMonth(),
+			now.getDate(),
+		); // Start of today, e.g., 2023-10-27 00:00:00
+		const currentTime = now.toTimeString().slice(0, 5); // Get current time in HH:MM format
 
+		const appointments = await this.appointmentRepo.find({
+			relations: ['slot'],
+			where: [
+				{
+					status: Not('completed'), // exclude completed
+					slot: {
+						date: MoreThan(startOfToday),
+					},
+				},
+				{
+					status: Not('completed'), // exclude completed
+					slot: {
+						date: Between(
+							startOfToday,
+							new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000 - 1),
+						),
+						slot: MoreThan(currentTime),
+					},
+				},
+			],
+			order: {
+				slot: {
+					date: 'ASC',
+					slot: 'ASC',
+				},
+			},
+		});
+
+		// Return only the first upcoming slot
+		if (appointments.length > 0) {
+			return {
+				slot: appointments[0].slot,
+				status: appointments[0].status,
+			};
+		}
+
+		return null; // No upcoming slots
+	}
 }

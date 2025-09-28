@@ -8,9 +8,8 @@ import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/auth/guards/roles-base-authorization.guard';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Slot]), SessionModule],
-  controllers: [SlotController],
-  providers: [SlotService, JwtAuthGuard, RolesGuard],
-  exports: [SlotService],
+	imports: [TypeOrmModule.forFeature([Slot])],
+	controllers: [SlotController],
+	providers: [SlotService, TypeOrmModule],
 })
 export class SlotModule {}

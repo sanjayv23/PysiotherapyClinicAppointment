@@ -6,6 +6,7 @@ import {
 	ManyToOne,
 	OneToOne,
 	PrimaryGeneratedColumn,
+	Unique,
 	UpdateDateColumn,
 } from 'typeorm';
 // import { PatientEntity } from './patient-data.entity';
@@ -14,7 +15,6 @@ import { User } from '../../user/entities/user.entity';
 import { Slot } from 'src/slot/entities/slot.entity';
 import { PatientEntity } from './patient-data.entity';
 @Entity()
-// @Unique(['user', 'appointmentDate'])
 export class AppointmentEntity {
 	@PrimaryGeneratedColumn('uuid')
 	appointment_id: string;
@@ -40,7 +40,7 @@ export class AppointmentEntity {
 	additional_notes: string;
 
 	@Column({ default: 'submited' })
-	status: 'submited' | 'approved' | 'booked' | 'completed' | 'cancelled';
+	status: 'submited' | 'approved' | 'booked' | 'completed';
 
 	@Column({ default: 'UNPAID' })
 	payment: 'PAID' | 'UNPAID';
