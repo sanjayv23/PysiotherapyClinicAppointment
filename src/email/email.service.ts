@@ -23,16 +23,19 @@ export class EmailService implements OnModuleInit {
 			this.resend = new Resend(resendApiKey);
 			this.loggerService.logCommunication('Resend service initialized', {
 				category: 'communication',
-				service: 'resend'
+				service: 'resend',
 			});
 		} else {
-			this.loggerService.logCommunication('Resend API key not found, will use SMTP fallback', {
-				category: 'communication',
-				service: 'resend'
-			});
+			this.loggerService.logCommunication(
+				'Resend API key not found, will use SMTP fallback',
+				{
+					category: 'communication',
+					service: 'resend',
+				},
+			);
 		}
 
-	if (
+		if (
 			process.env.NODE_ENV === 'development' &&
 			!this.configService.get('EMAIL_HOST')
 		) {
@@ -70,8 +73,9 @@ export class EmailService implements OnModuleInit {
 
 			// Use alternative port for production (non-development) environments like Render
 			const isProduction = process.env.NODE_ENV !== 'development';
-			const actualPort = isProduction && host === 'smtp.gmail.com' ? 2587 : port;
-			
+			const actualPort =
+				isProduction && host === 'smtp.gmail.com' ? 2587 : port;
+
 			const transporter: Transporter<SentMessageInfo> =
 				nodemailer.createTransport({
 					host,
@@ -112,7 +116,7 @@ export class EmailService implements OnModuleInit {
 	async sendMail(params: { to: string; subject: string; text: string }) {
 		const { to, subject, text } = params;
 		const isProduction = process.env.NODE_ENV !== 'development';
-		
+
 		// Try Resend first in production if available
 		if (isProduction && this.resend) {
 			try {
@@ -125,12 +129,16 @@ export class EmailService implements OnModuleInit {
 				// Continue to SMTP fallback
 			}
 		}
-		
+
 		// Use SMTP as fallback or for development
 		return this.sendViaSMTP(params);
 	}
 
-	private async sendViaResend(params: { to: string; subject: string; text: string }) {
+	private async sendViaResend(params: {
+		to: string;
+		subject: string;
+		text: string;
+	}) {
 		const { to, subject, text } = params;
 		const startTime = Date.now();
 
@@ -142,8 +150,9 @@ export class EmailService implements OnModuleInit {
 		});
 
 		try {
-			const from = this.configService.get<string>('EMAIL_FROM') || 'onboarding@resend.dev';
-			
+			const from =
+				this.configService.get<string>('EMAIL_FROM') || 'onboarding@resend.dev';
+
 			const { data, error } = await this.resend.emails.send({
 				from,
 				to: [to],
@@ -157,13 +166,16 @@ export class EmailService implements OnModuleInit {
 
 			const responseTime = Date.now() - startTime;
 
-			this.loggerService.logCommunication('Email sent successfully via Resend', {
-				to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'),
-				subject,
-				messageId: data?.id,
-				responseTime,
-				category: 'communication',
-			});
+			this.loggerService.logCommunication(
+				'Email sent successfully via Resend',
+				{
+					to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'),
+					subject,
+					messageId: data?.id,
+					responseTime,
+					category: 'communication',
+				},
+			);
 
 			return {
 				messageId: data?.id,
@@ -172,7 +184,7 @@ export class EmailService implements OnModuleInit {
 			};
 		} catch (error) {
 			const responseTime = Date.now() - startTime;
-			
+
 			this.loggerService.logError('Resend email sending failed', {
 				to: to.replace(/(.{3}).*(.{3})@/, '$1***$2@'),
 				subject,
@@ -185,7 +197,11 @@ export class EmailService implements OnModuleInit {
 		}
 	}
 
-	private async sendViaSMTP(params: { to: string; subject: string; text: string }) {
+	private async sendViaSMTP(params: {
+		to: string;
+		subject: string;
+		text: string;
+	}) {
 		const { to, subject, text } = params;
 		const startTime = Date.now();
 
