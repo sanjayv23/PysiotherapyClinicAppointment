@@ -3,7 +3,7 @@ import { IsEnum, IsOptional } from 'class-validator';
 
 export enum Status {
 	COMPLETED = 'completed',
-	SUBMITTED = 'submited', // Note: spelling correction? "submitted"
+	SUBMITTED = 'submitted', // Note: spelling correction? "submitted"
 	BOOKED = 'booked',
 	APPROVED = 'approved',
 }
@@ -22,7 +22,7 @@ export class UpdatePatientDTOByAdmin {
 	@IsOptional()
 	@Transform(({ value}) => value ?? Status.SUBMITTED)
 	@IsEnum(Status, {
-		message: 'Status must be one of submited, approved, booked, completed',
+		message: 'Status must be one of submitted, approved, booked, completed',
 	})
 	status?: Status;
 }

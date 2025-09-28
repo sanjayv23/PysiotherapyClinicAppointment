@@ -17,11 +17,12 @@ import { CurrentSession } from './decorators/current-session.decorator';
 import { Session } from 'src/session/entities/session.entity';
 import type { Request, Response } from 'express';
 import { Roles } from './decorators/roles.decorator';
+import { ConfigService } from '@nestjs/config';
 
 @Controller('auth')
 export class AuthController {
 	private readonly logger = new Logger(AuthController.name);
-	constructor(private readonly authService: AuthService) {}
+	constructor(private readonly authService: AuthService, private readonly configService: ConfigService) {}
 
 	
 	@Post('request-otp')
@@ -64,12 +65,12 @@ export class AuthController {
 		if (!result.success) {
 			throw new UnauthorizedException(result.message);
 		}
-
+		const cookieMaxAge = this.configService.get<number>('COOKIE_MAX_AGE');
 		res.cookie('auth_token', result.data?.token, {
 			httpOnly: true,
 			secure: false,
 			sameSite: 'lax',
-			maxAge: 24 * 60 * 60 * 1000,
+			maxAge: cookieMaxAge,
 			path: '/',
 		});
 		console.error('cookie is not stored');

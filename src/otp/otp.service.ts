@@ -6,7 +6,7 @@ import { Otp } from './entities/otp.entity';
 import { ConfigService } from '@nestjs/config';
 import bcrypt from 'bcryptjs';
 import { APIResponse } from 'src/common/DataIntrfaces';
-import { SmsService } from 'src/sms/sms.service';
+import { TwilioService } from 'src/notification/twilio.service';
 
 type Channel = 'email' | 'sms';
 
@@ -32,7 +32,7 @@ export class OtpService {
 		@InjectRepository(Otp)
 		private readonly otpRepository: Repository<Otp>,
 		private readonly configService: ConfigService,
-		private readonly smsService: SmsService,
+		private readonly twilioService: TwilioService,
 	) {}
 
 	async generateOtp(args: GenerateOtpArgs): Promise<string> {
@@ -69,9 +69,9 @@ export class OtpService {
 				`OTP recently issued. Try again in ${Math.max(1, Math.ceil((recent.createdAt.getTime() + resendCooldownSec * 1000 - now.getTime()) / 1000))}s`,
 			);
 		}
-
+		const saltRounds = this.configService.getOrThrow('OTP_BCRYPT_SALT');
 		const code = this.generateNumericCode(length);
-		const codeHash = await bcrypt.hash(code, 10);
+		const codeHash = await bcrypt.hash(code, saltRounds);
 
 		const expiresAt = new Date(now.getTime() + ttlSec * 1000);
 
@@ -91,11 +91,13 @@ export class OtpService {
 
 		// Send OTP via appropriate channel
 		if (channel === 'sms') {
-			const smsSent = await this.smsService.sendOtpSms(to, code);
-			if (!smsSent) {
+			try {
+				console.log("to: ",to);
+				await this.twilioService.sendNotification(to, `Your OTP code is ${code}`);
+			} catch (error) {
 				this.logger.error(`Failed to send SMS OTP to ${to}`);
-				throw new Error('Failed to send SMS OTP');
-			}
+				throw new Error(`Failed to send SMS OTP: ${error.message}`);
+			}	
 		}
 
 		return code;
@@ -120,7 +122,7 @@ export class OtpService {
 			this.logger.warn(message);
 			return { success: false, message, data: false, statusCode: 404 };
 		}
-		if (otp.attempts >= 5) {
+		if (otp.attempts >= this.configService.getOrThrow('OTP_MAX_ATTEMPTS')) {
 			const message = `OTP locked due to too many failed attempts for ${to} via ${channel}`;
 			this.logger.warn(message);
 			return { success: false, message, data: false, statusCode: 403 };

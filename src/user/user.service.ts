@@ -48,9 +48,7 @@ export class UserService {
 				{ email: createUserDto.email },
 			],
 		});
-		if(! await this.isValidDate(createUserDto.bdDate)){
-			throw new BadRequestException('Date should be in yyyy-mm-dd format');
-		}
+		
 
 		if (existingUser) {
 			if (existingUser.phoneNumber === createUserDto.phoneNumber) {

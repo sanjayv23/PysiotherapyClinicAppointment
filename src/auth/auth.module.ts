@@ -6,9 +6,10 @@ import { OtpModule } from 'src/otp/otp.module';
 import { EmailModule } from 'src/email/email.module';
 import { SmsModule } from 'src/sms/sms.module';
 import { SessionModule } from 'src/session/session.module';
+import { NotificationModule } from 'src/notification/notification.module';
 
 @Module({
-	imports: [OtpModule, UserModule, EmailModule, SmsModule, SessionModule],
+	imports: [OtpModule, UserModule, EmailModule, SmsModule, SessionModule, NotificationModule],
 	controllers: [AuthController],
 	providers: [AuthService],
 	exports: [AuthService],

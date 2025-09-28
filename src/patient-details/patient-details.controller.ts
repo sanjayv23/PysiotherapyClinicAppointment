@@ -72,7 +72,7 @@ export class PatientDetailsController {
 		);
 		return {
 			message:
-				'You Successfully Submited Your Conern, Wait for sometime. You may book your appointment after admin approved your appointment',
+				'You Successfully Submitted Your Conern, Wait for sometime. You may book your appointment after admin approved your appointment',
 			patient,
 			success: true,
 		};
