@@ -34,7 +34,6 @@ export class BillingService {
 
 		const billing = this.billingRepo.create({
 			appointment,
-			patient,
 			subtotal,
 			tax,
 			total,

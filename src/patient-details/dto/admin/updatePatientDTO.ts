@@ -6,6 +6,8 @@ export enum Status {
 	SUBMITTED = 'submited', // Note: spelling correction? "submitted"
 	BOOKED = 'booked',
 	APPROVED = 'approved',
+	IN_PROGRESS = 'in-progress',
+	CANCELLED = 'cancelled',
 }
 
 export enum Payment {
@@ -22,7 +24,7 @@ export class UpdatePatientDTOByAdmin {
 	@IsOptional()
 	@Transform(({ value}) => value ?? Status.SUBMITTED)
 	@IsEnum(Status, {
-		message: 'Status must be one of submited, approved, booked, completed',
+		message: 'Status must be one of submited, approved, booked, completed, cancelled or in-progress',
 	})
 	status?: Status;
 }

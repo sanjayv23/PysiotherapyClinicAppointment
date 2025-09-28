@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne, CreateDateColumn, JoinColumn } from 'typeorm';
 import { BillingItem } from './billing-item.entity';
 import { AppointmentEntity } from '../../patient-details/entities/appointment.entity';
 import { PatientEntity } from '../../patient-details/entities/patient-data.entity';
@@ -8,11 +8,13 @@ export class Billing {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => AppointmentEntity, (appointment) => appointment, { eager: true })
-  appointment: AppointmentEntity;
+  @ManyToOne(() => AppointmentEntity, (appointment) => appointment, {
+  onDelete: "CASCADE",   // 👈 important
+})
+@JoinColumn({ name: "appointment_id" })
+appointment: AppointmentEntity;
 
-  @ManyToOne(() => PatientEntity, (patient) => patient, { eager: true })
-  patient: PatientEntity;
+
 
   @OneToMany(() => BillingItem, (item) => item.billing, { cascade: true, eager: true })
   items: BillingItem[];

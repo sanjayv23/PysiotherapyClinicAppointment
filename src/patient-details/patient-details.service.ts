@@ -9,7 +9,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { PatientEntity } from 'src/patient-details/entities/patient-data.entity';
 import { AppointmentEntity } from './entities/appointment.entity';
-import { Repository, Between, EntityManager } from 'typeorm';
+import { Repository, Between, EntityManager, MoreThan, Not } from 'typeorm';
 import type { CreatePatientInfoDto } from './dto/create-patient-info.dto';
 import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
 import { TwilioService } from 'src/notification/twilio.service';
@@ -29,7 +29,7 @@ export class PatientDetailsService {
 	/** Get all patients */
 	async findAll() {
 		try {
-			return await this.patientRepo.find({ relations: ['appointments'] });
+			return await this.appointmentRepo.find({ relations: ['user'] });
 		} catch (error) {
 			throw new InternalServerErrorException('Failed to fetch patients');
 		}
@@ -76,16 +76,15 @@ export class PatientDetailsService {
 						email: data.email,
 						user: userType,
 					});
-					const savedPatient = await transactionalEntityManager.save(
-						PatientEntity,
-						patient,
-					);
+					// const savedPatient = await transactionalEntityManager.save(
+					// 	PatientEntity,
+					// 	patient,
+					// );
 
 					// Step 4: Create Appointment and link the slot
 					const appointment = transactionalEntityManager.create(
 						AppointmentEntity,
 						{
-							patient: savedPatient,
 							concerns: data.concerns,
 							additional_notes: data.additional_notes,
 							appointmentDate: new Date(data.appointmentDate),
@@ -95,6 +94,7 @@ export class PatientDetailsService {
 							user: { id: userId },
 						},
 					);
+					console.log('appointment', appointment);
 
 					return await transactionalEntityManager.save(
 						AppointmentEntity,
@@ -114,7 +114,6 @@ export class PatientDetailsService {
 	async findOne(id: string) {
 		const appointments = await this.appointmentRepo.find({
 			where: { user: { id } },
-			relations: ['user'],
 		});
 
 		if (!appointments || appointments.length === 0) {
@@ -158,7 +157,7 @@ export class PatientDetailsService {
 
 		return this.appointmentRepo.find({
 			where: { appointmentDate: Between(startOfDay, endOfDay) },
-			relations: ['patient', 'slot'], // <-- Join the 'slot' relation here
+			relations: ['slot'], // <-- Join the 'slot' relation here
 			select: {
 				appointment_id: true,
 				appointmentDate: true,
@@ -170,11 +169,11 @@ export class PatientDetailsService {
 				payment: true,
 				concerns: true,
 				additional_notes: true,
-				patient: {
-					name: true,
-					phone_number: true,
-					email: true,
-				},
+				// patient: {
+				// 	name: true,
+				// 	phone_number: true,
+				// 	email: true,
+				// },
 			},
 			order: { appointmentDate: 'ASC' },
 		});
@@ -199,18 +198,74 @@ export class PatientDetailsService {
 			await this.appointmentRepo.delete({
 				appointment_id: patient?.appointment_id,
 			});
-			await this.patientRepo.delete({
-				patient_id: patient?.patient.patient_id,
-			});
+			// await this.patientRepo.delete({
+			// 	patient_id: patient?.patient.patient_id,
+			// });
 			await this.slotRepo.update(
-					{ slot: patient?.slot.slot }, // condition
-					{
-						isBooked: false,
-					}
-				)
-			return {message: "Patient cancelled their appointment successfully"}
+				{ slot: patient?.slot.slot }, // condition
+				{
+					isBooked: false,
+				},
+			);
+			return { message: 'Patient cancelled their appointment successfully' };
 		} catch (error) {
 			throw new BadRequestException(error.message);
 		}
+	}
+	async findAllStatus() {
+		const appointments = await this.appointmentRepo.find({
+			relations: ['slot'],
+		});
+		return appointments.map((a) => ({
+			slot: a.slot,
+			status: a.status,
+		}));
+	}
+	async findNextUpcomingSlot() {
+		const now = new Date();
+		const startOfToday = new Date(
+			now.getFullYear(),
+			now.getMonth(),
+			now.getDate(),
+		); // Start of today, e.g., 2023-10-27 00:00:00
+		const currentTime = now.toTimeString().slice(0, 5); // Get current time in HH:MM format
+
+		const appointments = await this.appointmentRepo.find({
+			relations: ['slot'],
+			where: [
+				{
+					status: Not('completed'), // exclude completed
+					slot: {
+						date: MoreThan(startOfToday),
+					},
+				},
+				{
+					status: Not('completed'), // exclude completed
+					slot: {
+						date: Between(
+							startOfToday,
+							new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000 - 1),
+						),
+						slot: MoreThan(currentTime),
+					},
+				},
+			],
+			order: {
+				slot: {
+					date: 'ASC',
+					slot: 'ASC',
+				},
+			},
+		});
+
+		// Return only the first upcoming slot
+		if (appointments.length > 0) {
+			return {
+				slot: appointments[0].slot,
+				status: appointments[0].status,
+			};
+		}
+
+		return null; // No upcoming slots
 	}
 }

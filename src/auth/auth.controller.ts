@@ -13,7 +13,6 @@ import {
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RequestAdminOtpDto } from './dto/request-admin-otp.dto';
-import { RequestUserOtpDto } from './dto/request-user-otp.dto';
 import { AdminLoginDto } from './dto/admin-login.dto';
 
 import { UnifiedOtpRequestDto } from './dto/unified-otp-request.dto';
@@ -44,17 +43,18 @@ export class AuthController {
 	}
 
 	@Post('user/request-otp')
-	async requestUserOtp(@Body() dto: RequestUserOtpDto) {
-		const ok = await this.authService.requestUserEmailOtp(dto.email);
-		console.log(dto);
-		console.log(ok);
-		if (!ok) {
-			this.logger.error(
-				`Unauthorized OTP request for user email: ${dto.email}`,
-			);
-			throw new UnauthorizedException('Email not found');
+	async requestUserOtp(@Body() dto: UnifiedOtpRequestDto) {
+		const result = await this.authService.requestUnifiedOtp(
+			dto.email,
+			dto.phoneNumber,
+			false, // isAdmin = false
+		);
+
+		if (!result.success) {
+			this.logger.error(`OTP request failed for user: ${result.message}`);
+			throw new UnauthorizedException(result.message);
 		}
-		return { message: 'OTP sent' };
+		return result;
 	}
 
 	@Post('admin/verify-otp')
@@ -111,9 +111,8 @@ export class AuthController {
 			res.cookie('auth_token', result.data?.token, {
 				httpOnly: true,
 				secure: true,
-				sameSite: 'none',
+				sameSite: 'lax',
 				maxAge: 24 * 60 * 60 * 1000,
-				
 			});
 			return result;
 		}
@@ -122,6 +121,7 @@ export class AuthController {
 	// Unified OTP Endpoints
 	@Post('request-otp')
 	async requestUnifiedOtp(@Body() dto: UnifiedOtpRequestDto) {
+		console.log('dto', dto.phoneNumber);
 		const result = await this.authService.requestUnifiedOtp(
 			dto.email,
 			dto.phoneNumber,
@@ -134,7 +134,6 @@ export class AuthController {
 			}
 			throw new UnauthorizedException(result.message);
 		}
-
 		return result;
 	}
 
@@ -183,13 +182,13 @@ export class AuthController {
 
 		res.cookie('auth_token', result.data?.token, {
 			httpOnly: true,
-			secure: true,
-			sameSite: 'none',
+			secure: false,
+			sameSite: 'lax',
 			maxAge: 24 * 60 * 60 * 1000,
-			path:'/'
+			path: '/',
 		});
-		console.error("cookie is not stored")
-		console.log(result)
+		console.error('cookie is not stored');
+		console.log(result);
 		return result;
 	}
 
@@ -231,11 +230,11 @@ export class AuthController {
 
 		res.cookie('auth_token', result.data?.token, {
 			httpOnly: true,
-			secure: true,
+			secure: false,
 			sameSite: 'none',
 			maxAge: 24 * 60 * 60 * 1000,
-			
-			path:'/'
+
+			path: '/',
 		});
 
 		return result;

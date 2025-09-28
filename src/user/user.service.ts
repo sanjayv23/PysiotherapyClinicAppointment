@@ -76,7 +76,7 @@ export class UserService {
 
 	async findOne(id: string) {
 		try {
-			const user = await this.userRepository.findOne({ where: { id: id } });
+			const user = await this.userRepository.findOne({ where: { id: id } ,relations:['appointments']});
 			console.log(user);
 			if (!user) {
 				throw new BadRequestException('user Id is not exist in DB');

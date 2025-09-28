@@ -35,7 +35,7 @@ import { Roles } from 'src/auth/decorators/roles.decorator';
 @Controller('patient-details')
 export class PatientDetailsController {
 	constructor(private data: PatientDetailsService) {}
-	@Get()
+	@Get('all')
 	@UseGuards(JwtAuthGuard, RolesGuard)
 	@Roles('admin', 'superadmin')
 	findAll() {
@@ -88,6 +88,10 @@ export class PatientDetailsController {
 			throw new BadRequestException(error.message);
 		}
 	}
+	@Get('live-status')
+	getUserStatus(){
+		return this.data.findNextUpcomingSlot()
+	}
 
 	@Get(':id')
 	@UseGuards(JwtAuthGuard, RolesGuard)
@@ -137,4 +141,6 @@ export class PatientDetailsController {
 	cancelBooking(@Param('id') id:string){
 		return this.data.cancelBooking(id)
 	}
+
+	
 }

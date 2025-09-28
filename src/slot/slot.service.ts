@@ -3,6 +3,7 @@ import { CreateSlotDto } from './dto/create-slot.dto';
 import { UpdateSlotDto } from './dto/update-slot.dto';
 import { Between, EntityManager, Repository } from 'typeorm';
 import { Slot } from './entities/slot.entity';
+import { NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
 @Injectable()
@@ -50,7 +51,20 @@ export class SlotService {
 		return this.slotsRepository.update(id, updateSlotDto);
 	}
 
-	remove(id: string) {
+	async remove(id: string) {
 		return this.slotsRepository.delete(id);
+	}
+	async updateSlotStatus(id: string, status: string) {
+		const slot = await this.slotsRepository.findOne({
+			where: { id: +id },
+		});
+
+		if (!slot) {
+			throw new NotFoundException(`Slot with ID ${id} not found`);
+		}
+
+		slot.isBooked = status === 'booked'; // Example: Assuming 'booked' status toggles isBooked
+
+		return this.slotsRepository.save(slot);
 	}
 }

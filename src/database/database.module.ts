@@ -6,10 +6,14 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 	imports: [
 		TypeOrmModule.forRootAsync({
 			useFactory: (configService: ConfigService) => {
+				// const databaseUrl = configService.get<string>('DATABASE_URL');
+				// console.log('databaseUrl', databaseUrl);
 				const databaseUrl = configService.get<string>('DATABASE_URL');
-				console.log('databaseUrl', databaseUrl);
-
-				if (databaseUrl) {
+				const synchronizeEnv = configService.get<string>('DB_SYNCHRONIZE');
+				const synchronize = synchronizeEnv
+					? synchronizeEnv.toLowerCase() === 'true'
+					: process.env.NODE_ENV === 'development';
+				if (databaseUrl && process.env.NODE_ENV !== 'development') {
 					return {
 						type: 'postgres',
 						url: databaseUrl,

@@ -65,7 +65,6 @@ export class AuthService {
 		return this.otpService.verifyOtp({ to: email, channel: 'email', code });
 	}
 
-
 	async requestMobileOtp(phoneNumber: string) {
 		const user = await this.userService.findByPhoneNumber(phoneNumber);
 		if (!user) {
@@ -98,8 +97,12 @@ export class AuthService {
 		return this.otpService.verifyOtp({ to: phoneNumber, channel: 'sms', code });
 	}
 
-	async loginWithOtp(email: string, code: string, ipAddress?: string, userAgent?: string) {
-
+	async loginWithOtp(
+		email: string,
+		code: string,
+		ipAddress?: string,
+		userAgent?: string,
+	) {
 		const otpResult = await this.verifyEmailOtp(email, code);
 
 		if (!otpResult.data) {
@@ -128,7 +131,6 @@ export class AuthService {
 			ipAddress,
 			userAgent,
 		);
-		
 
 		return {
 			success: true,
@@ -148,9 +150,14 @@ export class AuthService {
 		};
 	}
 
-	async loginWithMobileOtp(phoneNumber: string, code: string, ipAddress?: string, userAgent?: string) {
+	async loginWithMobileOtp(
+		phoneNumber: string,
+		code: string,
+		ipAddress?: string,
+		userAgent?: string,
+	) {
 		const otpResult = await this.verifyMobileOtp(phoneNumber, code);
-		
+
 		if (!otpResult.data) {
 			return {
 				success: false,
@@ -198,7 +205,6 @@ export class AuthService {
 	}
 
 	async logout(sessionId: string) {
-		
 		await this.sessionService.deactivateSession(sessionId);
 		return {
 			success: true,
@@ -219,11 +225,15 @@ export class AuthService {
 	}
 
 	// Unified OTP Methods
-	async requestUnifiedOtp(email?: string, phoneNumber?: string, isAdmin: boolean = false) {
-		
-		const contactType = email ? 'email' : 'sms';
+	async requestUnifiedOtp(
+		email?: string,
+		phoneNumber?: string,
+		isAdmin: boolean = false,
+	) {
+		const contactType = phoneNumber ? 'sms' : 'email';
 		const contactValue = email || phoneNumber;
-
+		console.log('contactValue', contactValue);
+		console.log('contacttype', contactType);
 		if (!contactValue) {
 			return {
 				success: false,
@@ -239,6 +249,7 @@ export class AuthService {
 			user = await this.userService.findByEmail(contactValue);
 		} else {
 			user = await this.userService.findByPhoneNumber(contactValue);
+			
 		}
 
 		if (!user) {
@@ -263,7 +274,7 @@ export class AuthService {
 		try {
 			const code = await this.otpService.generateOtp({
 				to: contactValue,
-				
+
 				channel: contactType,
 			});
 
@@ -299,9 +310,14 @@ export class AuthService {
 		}
 	}
 
-	async loginWithUnifiedOtp(email?: string, phoneNumber?: string, code?: string, ipAddress?: string, userAgent?: string) {
-	
-		const contactType = email ? 'email' : 'sms';
+	async loginWithUnifiedOtp(
+		email?: string,
+		phoneNumber?: string,
+		code?: string,
+		ipAddress?: string,
+		userAgent?: string,
+	) {
+		const contactType = phoneNumber ? 'sms' : 'email';
 		const contactValue = email || phoneNumber;
 
 		if (!contactValue || !code) {
@@ -319,9 +335,10 @@ export class AuthService {
 			channel: contactType,
 			code,
 		});
+		console.log('Otpresult', otpResult);
 
 		if (!otpResult.data) {
-			console.error('OTP verification failed:', otpResult.message)
+			console.error('OTP verification failed:', otpResult.message);
 			return {
 				success: false,
 				message: otpResult.message,
