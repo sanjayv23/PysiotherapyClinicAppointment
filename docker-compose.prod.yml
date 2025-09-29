@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  clinic-backend:
+    image: clinic-backend
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - DB_SYNCHRONIZE=false
+      - ALLOWED_ORIGINS=https://app.nandhaphysio.com,https://your-production-domain.com
+      
+      # Database Configuration (choose one approach)
+      # Option 1: DATABASE_URL (for cloud deployment)
+      - DATABASE_URL=${DATABASE_URL}
+      
+      # Option 2: Individual connection params (comment out DATABASE_URL above)
+      # - POSTGRES_HOST=${POSTGRES_HOST}
+      # - POSTGRES_PORT=${POSTGRES_PORT}
+      # - POSTGRES_DB=${POSTGRES_DB}
+      # - POSTGRES_USER=${POSTGRES_USER}
+      # - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      
+      # JWT and Authentication
+      - JWT_SECRET=${JWT_SECRET}
+      
+      # Email Configuration
+      - EMAIL_HOST=${EMAIL_HOST}
+      - EMAIL_PORT=${EMAIL_PORT}
+      - EMAIL_USER=${EMAIL_USER}
+      - EMAIL_PASS=${EMAIL_PASS}
+      - EMAIL_FROM=${EMAIL_FROM}
+      
+      # OTP Configuration
+      - OTP_LENGTH=6
+      - OTP_TTL_SEC=300
+      - OTP_RESEND_COOLDOWN_SEC=60
+      
+      # Twilio Configuration
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      - TWILIO_SMS_FROM=${TWILIO_SMS_FROM}
+      
+      # Logging Configuration
+      - LOG_LEVEL=info
+      - LOG_DIR=logs
+    volumes:
+      - ./logs:/app/logs  # Mount logs directory
+    restart: unless-stopped
+    networks:
+      - clinic-network
+
+networks:
+  clinic-network:
+    driver: bridge

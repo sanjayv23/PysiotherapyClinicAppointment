@@ -11,9 +11,14 @@ import { EmailModule } from './email/email.module';
 
 import { SmsModule } from './sms/sms.module';
 
+
 import { DoctorModule } from './doctor/doctor.module';
 import { SlotModule } from './slot/slot.module';
 import { SessionModule } from './session/session.module';
+
+
+// import { SmsService } from './sms/sms.service';
+// import { UserService } from './user/user.service';
 
 import { ThrottlerModule } from '@nestjs/throttler';
 import { BillingModule } from './billing/billing.module';
@@ -23,34 +28,42 @@ import { AppController } from './app.controller';
 import { WhatsappController } from './whatsapp/whatsapp.controller';
 import { WhatsappService } from './whatsapp/whatsapp.service';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
-
+import { LoggingModule } from './logging/logging.module';
+import { TestimonialModule } from './testimonial/testimonial.module';
+import { ReviewModule } from './review/review.module';
+import { AnnouncementModule } from './announcement/announcement.module';
 
 @Module({
 	imports: [
 		ConfigModule.forRoot({ isGlobal: true }),
+		LoggingModule,
 		DatabaseModule,
 		UserModule,
 		SeedModule,
 		OtpModule,
 		AuthModule,
 		EmailModule,
-
 		SmsModule,
 		DoctorModule,
 		SlotModule,
 		SessionModule,
-
-		PatientDetailsModule,
-		ThrottlerModule.forRoot([{
-			ttl: 60,
-			limit:1
-		}]),
+WhatsappModule,
+		
+PatientDetailsModule,
+		AnnouncementModule,
+		ReviewModule,
+		TestimonialModule,
+		ThrottlerModule.forRoot([
+			{
+				ttl: 60,
+				limit: 1,
+			},
+		]),
 		BillingModule,
 		NotificationModule,
-		WhatsappModule
-
+		WhatsappModule,
 	],
-	controllers: [NotificationController, AppController, WhatsappController],
-	providers: [WhatsappService],
+	controllers: [NotificationController, AppController],
+	providers: [],
 })
 export class AppModule {}

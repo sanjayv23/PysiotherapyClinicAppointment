@@ -1,0 +1,361 @@
+{
+  "info": {
+    "_postman_id": "8fbb2b7f-6a7c-4f3e-8f7c-35c7a1b76b01",
+    "name": "Clinic Backend API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Comprehensive Postman collection for the clinic_appointment_booking backend. Includes variables, sample payloads, and auth headers."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001" },
+    { "key": "USER_TOKEN", "value": "" },
+    { "key": "ADMIN_TOKEN", "value": "" },
+    { "key": "USER_ID", "value": "" },
+    { "key": "PATIENT_ID", "value": "" },
+    { "key": "APPOINTMENT_ID", "value": "" },
+    { "key": "SLOT_ID", "value": "" },
+    { "key": "BILLING_ID", "value": "" },
+    { "key": "DOCTOR_ID", "value": "" },
+    { "key": "TESTIMONIAL_ID", "value": "" },
+    { "key": "REVIEW_ID", "value": "" },
+    { "key": "ANNOUNCEMENT_ID", "value": "" },
+    { "key": "TWILIO_SIGNATURE", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Root",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/" } }
+        },
+        {
+          "name": "Health",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/health" } }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Request OTP",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"phoneNumber\": \"9998887777\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/request-otp" }
+          }
+        },
+        {
+          "name": "Login (User) - capture USER_TOKEN",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"phoneNumber\": \"9998887777\",\n  \"code\": \"123456\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "try {",
+                  "  const json = pm.response.json() || {};",
+                  "  const token = json.data?.token || json.token || json.access_token;",
+                  "  if (token) { pm.collectionVariables.set('USER_TOKEN', token); }",
+                  "} catch (e) { /* ignore */ }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Token (Bearer)",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ],
+            "url": { "raw": "{{baseUrl}}/auth/verify-token" }
+          }
+        },
+        {
+          "name": "Logout (Bearer)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ],
+            "url": { "raw": "{{baseUrl}}/auth/logout" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "User",
+      "item": [
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"John Doe\",\n  \"phoneNumber\": \"9998887777\",\n  \"email\": \"user@example.com\"\n}" },
+            "url": { "raw": "{{baseUrl}}/user" }
+          }
+        },
+        {
+          "name": "List Users (admin)",
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/user" } }
+        },
+        {
+          "name": "Get Me",
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/user/me" } }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Updated Name\"\n}" },
+            "url": { "raw": "{{baseUrl}}/user/{{USER_ID}}" }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": { "method": "DELETE", "header": [ { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/user/{{USER_ID}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Patient Details",
+      "item": [
+        {
+          "name": "List (admin)",
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/patient-details" } }
+        },
+        {
+          "name": "Create (user/admin)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Patient\",\n  \"phone_number\": 9876543210,\n  \"email\": \"patient@example.com\",\n  \"concerns\": \"back\",\n  \"additional_notes\": \"Lower back pain\",\n  \"appointmentDate\": \"2025-10-05\",\n  \"appointmentSlot\": \"10:00 AM\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/patient-details" }
+          }
+        },
+        {
+          "name": "Get by Date (admin)",
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/patient-details/admin?date=2025-10-05" } }
+        },
+        {
+          "name": "Get One (user/admin)",
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/patient-details/{{PATIENT_ID}}" } }
+        },
+        {
+          "name": "Update (user/admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"additional_notes\": \"Updated notes\"\n}" },
+            "url": { "raw": "{{baseUrl}}/patient-details/{{PATIENT_ID}}" }
+          }
+        },
+        {
+          "name": "Admin Update",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"approved\"\n}" },
+            "url": { "raw": "{{baseUrl}}/patient-details/admin/{{PATIENT_ID}}" }
+          }
+        },
+        {
+          "name": "Admin Delete",
+          "request": { "method": "DELETE", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/patient-details/admin/{{PATIENT_ID}}" } }
+        },
+        {
+          "name": "Cancel Booking (user/admin)",
+          "request": { "method": "DELETE", "header": [ { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/patient-details/cancel/{{APPOINTMENT_ID}}" } }
+        }
+      ]
+    },
+    {
+      "name": "Slot (admin)",
+      "item": [
+        {
+          "name": "Create Slot",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"2025-10-05\",\n  \"slot\": \"10:00 AM\"\n}" },
+            "url": { "raw": "{{baseUrl}}/slot" }
+          }
+        },
+        { "name": "List Slots", "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/slot" } } },
+        { "name": "Slots by Date", "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/slot/by-date?date=2025-10-05" } } },
+        { "name": "Get Slot", "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/slot/{{SLOT_ID}}" } } },
+        {
+          "name": "Update Slot",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"slot\": \"11:00 AM\"\n}" },
+            "url": { "raw": "{{baseUrl}}/slot/{{SLOT_ID}}" }
+          }
+        },
+        { "name": "Delete Slot", "request": { "method": "DELETE", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/slot/{{SLOT_ID}}" } } }
+      ]
+    },
+    {
+      "name": "Billing",
+      "item": [
+        {
+          "name": "Create Billing",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"patientId\": \"{{PATIENT_ID}}\",\n  \"items\": [{\n    \"description\": \"Consultation\",\n    \"amount\": 500\n  }]\n}" },
+            "url": { "raw": "{{baseUrl}}/billing" }
+          }
+        },
+        { "name": "List Billing", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/billing" } } },
+        { "name": "Get Billing", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/billing/{{BILLING_ID}}" } } },
+        { "name": "Mark as Paid", "request": { "method": "PATCH", "url": { "raw": "{{baseUrl}}/billing/{{BILLING_ID}}/paid" } } }
+      ]
+    },
+    {
+      "name": "Doctor",
+      "item": [
+        {
+          "name": "Create Doctor",
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\\n  \\\"name\\\": \\\"Dr. Smith\\\",\\n  \\\"specialty\\\": \\\"Physiotherapy\\\"\\n}" }, "url": { "raw": "{{baseUrl}}/doctor" } }
+        },
+        { "name": "List Doctors", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/doctor" } } },
+        { "name": "Get Doctor", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/doctor/{{DOCTOR_ID}}" } } },
+        { "name": "Update Doctor", "request": { "method": "PATCH", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\\n  \\\"specialty\\\": \\\"Sports Physio\\\"\\n}" }, "url": { "raw": "{{baseUrl}}/doctor/{{DOCTOR_ID}}" } } },
+        { "name": "Delete Doctor", "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/doctor/{{DOCTOR_ID}}" } } }
+      ]
+    },
+    {
+      "name": "Notification",
+      "item": [
+        {
+          "name": "Send SMS",
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\\n  \\\"phone_number\\\": \\\"9998887777\\\",\\n  \\\"message\\\": \\\"Hello from API\\\"\\n}" }, "url": { "raw": "{{baseUrl}}/notification/sms" } }
+        }
+      ]
+    },
+    {
+      "name": "WhatsApp",
+      "item": [
+        {
+          "name": "Incoming Webhook (Twilio)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "x-twilio-signature", "value": "{{TWILIO_SIGNATURE}}" } ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "From", "value": "whatsapp:+919998887777" },
+                { "key": "Body", "value": "Hi" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/whatsapp/sms" }
+          }
+        },
+        {
+          "name": "List Unhandled (admin)",
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/whatsapp/unhandled" } }
+        }
+      ]
+    },
+    {
+      "name": "Testimonials",
+      "item": [
+        { "name": "List", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/testimonials" } } },
+        { "name": "Get One", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/testimonials/{{TESTIMONIAL_ID}}" } } },
+        {
+          "name": "Create (admin)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"clientName\": \"John Doe\",\n  \"clientBio\": \"Athlete\",\n  \"clientTestimonial\": \"Great service and staff!\"\n}" },
+            "url": { "raw": "{{baseUrl}}/testimonials" }
+          }
+        },
+        {
+          "name": "Update (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"clientBio\": \"Updated bio\",\n  \"clientTestimonial\": \"Even better after the follow-up!\"\n}" },
+            "url": { "raw": "{{baseUrl}}/testimonials/{{TESTIMONIAL_ID}}" }
+          }
+        },
+        { "name": "Delete (admin)", "request": { "method": "DELETE", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/testimonials/{{TESTIMONIAL_ID}}" } } }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        { "name": "Public List", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/reviews" } } },
+        { "name": "Summary", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/reviews/summary" } } },
+        { "name": "My Review", "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/reviews/me" } } },
+        {
+          "name": "Create (user)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Excellent overall experience.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/reviews" }
+          }
+        },
+        {
+          "name": "Update (owner/admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Good, but room for improvement.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/reviews/{{REVIEW_ID}}" }
+          }
+        },
+        { "name": "Delete (owner/admin)", "request": { "method": "DELETE", "header": [ { "key": "Authorization", "value": "Bearer {{USER_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/reviews/{{REVIEW_ID}}" } } },
+        { "name": "Pending (admin)", "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/reviews/pending" } } },
+        { "name": "Approve (admin)", "request": { "method": "PATCH", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/reviews/{{REVIEW_ID}}/approve" } } }
+      ]
+    },
+    {
+      "name": "Announcements",
+      "item": [
+        {
+          "name": "Create (admin)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"text\": \"Clinic closed on Friday\",\n  \"startDate\": \"2025-10-03\",\n  \"endDate\": \"2025-10-03\"\n}" },
+            "url": { "raw": "{{baseUrl}}/announcements" }
+          }
+        },
+        { "name": "List (admin)", "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/announcements" } } },
+        { "name": "Get One (admin)", "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/announcements/{{ANNOUNCEMENT_ID}}" } } },
+        {
+          "name": "Update (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"text\": \"Updated clinic hours\",\n  \"startDate\": \"2025-10-04\",\n  \"endDate\": \"2025-10-06\"\n}" },
+            "url": { "raw": "{{baseUrl}}/announcements/{{ANNOUNCEMENT_ID}}" }
+          }
+        },
+        { "name": "Delete (admin)", "request": { "method": "DELETE", "header": [ { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" } ], "url": { "raw": "{{baseUrl}}/announcements/{{ANNOUNCEMENT_ID}}" } } },
+        { "name": "Upcoming (public)", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/announcements/upcoming" } } },
+        { "name": "Active Today (public)", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/announcements/active" } } }
+      ]
+    }
+  ]
+}

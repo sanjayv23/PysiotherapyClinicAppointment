@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 import { Role } from '../enum/role.enum';
 import { AppointmentEntity } from 'src/patient-details/entities/appointment.entity';
+import { Review } from 'src/review/entities/review.entity';
 
 @Entity('users')
 export class User {
@@ -42,8 +43,11 @@ export class User {
 	@Column({ type: 'enum', enum: Role, default: Role.USER })
 	role: Role;
 
-	@OneToMany(() => AppointmentEntity, (appointment) => appointment.user)
+@OneToMany(() => AppointmentEntity, (appointment) => appointment.user)
 	appointments: AppointmentEntity[];
+
+	@OneToMany(() => Review, (review) => review.user)
+	reviews: Review[];
 
 	@Column({ type: 'date', nullable: true })
 	@IsOptional()
@@ -58,6 +62,15 @@ export class User {
 
 	@UpdateDateColumn()
 	updatedAt: Date;
+
+	@Column({ type: 'varchar', nullable: true })
+  currentConcern: string | null;
+
+	@Column({ type: 'varchar', nullable: true })
+	currentAppointmentDate: string | null	;
+
+	@Column({ type: 'varchar', nullable: true })
+	currentSlot: string | null;
 
 	constructor(partial: Partial<User>) {
 		Object.assign(this, partial);

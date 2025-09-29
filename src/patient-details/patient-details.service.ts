@@ -9,12 +9,13 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { PatientEntity } from 'src/patient-details/entities/patient-data.entity';
 import { AppointmentEntity } from './entities/appointment.entity';
-import { Repository, Between, EntityManager, MoreThan, Not } from 'typeorm';
+import { Repository, Between, EntityManager, Brackets } from 'typeorm';
 import type { CreatePatientInfoDto } from './dto/create-patient-info.dto';
 import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
 import { TwilioService } from 'src/notification/twilio.service';
 import { Slot } from 'src/slot/entities/slot.entity';
-
+import { LoggerService } from 'src/logging/logger.service';
+import dayjs from 'dayjs';
 @Injectable()
 export class PatientDetailsService {
 	constructor(
@@ -25,12 +26,26 @@ export class PatientDetailsService {
 		@InjectRepository(Slot)
 		private slotRepo: Repository<Slot>,
 		private entityManager: EntityManager,
+		private readonly loggerService: LoggerService,
 	) {}
 	/** Get all patients */
 	async findAll() {
+		this.loggerService.logBusinessEvent('Fetch all patients initiated', 'Patient', 'all');
+		
 		try {
-			return await this.appointmentRepo.find({ relations: ['user'] });
+			const patients = await this.patientRepo.find({ relations: ['appointments'] });
+			
+			this.loggerService.logBusinessEvent('All patients fetched successfully', 'Patient', 'all', {
+				count: patients.length,
+			});
+			
+			return patients;
 		} catch (error) {
+			this.loggerService.logError('Failed to fetch patients', {
+				error: error.message,
+				stack: error.stack,
+			});
+			
 			throw new InternalServerErrorException('Failed to fetch patients');
 		}
 	}
@@ -40,16 +55,19 @@ export class PatientDetailsService {
 		return this.entityManager.transaction(
 			async (transactionalEntityManager) => {
 				try {
-					// Step 1: Find the requested slot
-					const startOfDay = new Date(`${data.appointmentDate}T00:00:00.000Z`);
-					const endOfDay = new Date(`${data.appointmentDate}T23:59:59.999Z`);
-
-					const targetSlot = await transactionalEntityManager.findOne(Slot, {
-						where: {
-							date: Between(startOfDay, endOfDay),
-							slot: data.appointmentSlot,
-						},
-					});
+					// Step 1: Find the requested slot (date-only match to avoid timezone issues)
+					const slotVariants = this.generateSlotVariants(data.appointmentSlot);
+					const rangeLikes = this.generateRangeLikePatterns(data.appointmentSlot);
+					const targetSlot = await transactionalEntityManager
+						.createQueryBuilder(Slot, 'slot')
+						.where('CAST(slot.date AS DATE) = :date', { date: data.appointmentDate })
+						.andWhere(new Brackets((qb) => {
+							qb.where('slot.slot IN (:...variants)', { variants: slotVariants });
+							rangeLikes.forEach((like, idx) => {
+								qb.orWhere(`slot.slot LIKE :like${idx}`, { [`like${idx}`]: like });
+							});
+						}))
+						.getOne();
 
 					if (!targetSlot) {
 						throw new NotFoundException(
@@ -73,7 +91,7 @@ export class PatientDetailsService {
 					const patient = transactionalEntityManager.create(PatientEntity, {
 						name: data.name,
 						phone_number: data.phone_number,
-						email: data.email,
+						email: data.email ?? '',
 						user: userType,
 					});
 					const savedPatient = await transactionalEntityManager.save(
@@ -103,13 +121,73 @@ export class PatientDetailsService {
 						
 					);
 				} catch (error) {
+					// Surface domain errors directly
 					if (error instanceof HttpException) throw error;
+					// Log unexpected errors and include cause for easier debugging
+					// eslint-disable-next-line no-console
+					console.error('Unexpected error creating patient & appointment:', error);
 					throw new InternalServerErrorException(
-						'Failed to create patient & appointment',
+						`Failed to create patient & appointment: ${error?.message ?? 'Unknown error'}`,
 					);
 				}
 			},
 		);
+	}
+
+	/** Create acceptable slot format variants to match DB */
+	private generateSlotVariants(input: string): string[] {
+		if (!input) return [];
+		let s = input.trim();
+		// Normalize dots to colon, collapse spaces
+		s = s.replace(/\.+/g, ':').replace(/\s+/g, ' ').trim();
+		// Ensure space before AM/PM
+		s = s.replace(/\s*(AM|PM|am|pm)\s*$/, ' $1');
+
+		// Extract parts
+		const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM|am|pm)?$/);
+		if (!m) return [input];
+		const hour = parseInt(m[1], 10);
+		const minute = m[2] ? parseInt(m[2], 10) : 0;
+		const mer = (m[3] || 'AM').toUpperCase();
+		const minuteStr = minute.toString().padStart(2, '0');
+
+		const canonical = `${hour}:${minuteStr} ${mer}`; // 10:00 AM
+		const noMinutes = `${hour} ${mer}`; // 10 AM
+		const dotFormat = `${hour}.${minuteStr} ${mer}`; // 10.00 AM
+		// Variants without meridiem (DB may store like "8:00")
+		const noMeridiem = `${hour}:${minuteStr}`; // 10:00
+		const hourOnly = `${hour}`; // 10
+		const lowerCanon = `${hour}:${minuteStr} ${mer.toLowerCase()}`; // 10:00 am (in case stored lower)
+		const lowerNoMin = `${hour} ${mer.toLowerCase()}`;
+		const lowerDot = `${hour}.${minuteStr} ${mer.toLowerCase()}`;
+
+		// Return unique variants
+		return Array.from(new Set([
+			canonical,
+			noMinutes,
+			dotFormat,
+			noMeridiem,
+			hourOnly,
+			lowerCanon,
+			lowerNoMin,
+			lowerDot,
+		]));
+	}
+
+	/** Generate LIKE patterns for range slots (e.g., "6:00-%", "6-%") */
+	private generateRangeLikePatterns(input: string): string[] {
+		if (!input) return [];
+		let s = input.trim();
+		s = s.replace(/\.+/g, ':').replace(/\s+/g, ' ').trim();
+		s = s.replace(/\s*(AM|PM|am|pm)\s*$/, ''); // drop meridiem for pattern
+		const m = s.match(/^(\d{1,2})(?::(\d{2}))?$/);
+		if (!m) return [];
+		const hour = parseInt(m[1], 10);
+		const minute = m[2] ? m[2] : '00';
+		const start1 = `${hour}:${minute}-%`;
+		const start2 = `${hour}:%`;
+		const start3 = `${hour}-%`;
+		return Array.from(new Set([start1, start2, start3]));
 	}
 
 	/** Get patient by id */
@@ -192,6 +270,159 @@ export class PatientDetailsService {
 		Object.assign(patient, dto);
 		return this.appointmentRepo.save(patient);
 	}
+	/** Cancel appointment by appointment ID */
+	async cancelAppointment(appointmentId: string, userId: string) {
+		return this.entityManager.transaction(
+			async (transactionalEntityManager) => {
+				try {
+					// Step 1: Find the appointment
+					const appointment = await transactionalEntityManager.findOne(
+						AppointmentEntity,
+						{
+							where: { 
+								appointment_id: appointmentId,
+								user: { id: userId } // Ensure user can only cancel their own appointments
+							},
+							relations: ['slot', 'patient']
+						}
+					);
+
+					if (!appointment) {
+						throw new NotFoundException(
+							'Appointment not found or you do not have permission to cancel this appointment.',
+						);
+					}
+
+					// Step 2: Check if appointment can be cancelled
+					if (appointment.status === 'completed') {
+						throw new BadRequestException(
+							'Cannot cancel a completed appointment.',
+						);
+					}
+
+					// Step 3: Update appointment status to cancelled
+					appointment.status = 'cancelled';
+					await transactionalEntityManager.save(AppointmentEntity, appointment);
+
+					// Step 4: Free up the slot
+					if (appointment.slot) {
+						appointment.slot.isBooked = false;
+						await transactionalEntityManager.save(Slot, appointment.slot);
+					}
+
+					return {
+						success: true,
+						message: `Appointment for ${appointment.patient.name} on ${appointment.appointmentDate.toDateString()} at ${appointment.slot?.slot} has been cancelled successfully.`,
+						appointmentId: appointment.appointment_id,
+						patientName: appointment.patient.name,
+						appointmentDate: appointment.appointmentDate,
+						slot: appointment.slot?.slot
+					};
+				} catch (error) {
+					if (error instanceof HttpException) throw error;
+					throw new InternalServerErrorException(
+						'Failed to cancel appointment',
+					);
+				}
+			},
+		);
+	}
+
+	/** Get user's appointments for cancellation */
+	async getUserAppointments(userId: string) {
+		try {
+			const appointments = await this.appointmentRepo.find({
+				where: { 
+					user: { id: userId },
+					status: 'booked' // Only show booked appointments that can be cancelled
+				},
+				relations: ['patient', 'slot'],
+				select: {
+					appointment_id: true,
+					appointmentDate: true,
+					status: true,
+					concerns: true,
+					patient: {
+						name: true,
+						phone_number: true,
+					},
+					slot: {
+						slot: true,
+					},
+				},
+				order: { appointmentDate: 'ASC' },
+			});
+
+			return appointments;
+		} catch (error) {
+			throw new InternalServerErrorException('Failed to fetch user appointments');
+		}
+	}
+
+	/** Get appointment details by ID for validation */
+	async getAppointmentById(appointmentId: string, userId: string) {
+		try {
+			const appointment = await this.appointmentRepo.findOne({
+				where: { 
+					appointment_id: appointmentId,
+					user: { id: userId }
+				},
+				relations: ['patient', 'slot'],
+				select: {
+					appointment_id: true,
+					appointmentDate: true,
+					status: true,
+					concerns: true,
+					patient: {
+						name: true,
+						phone_number: true,
+					},
+					slot: {
+						slot: true,
+					},
+				},
+			});
+
+			return appointment;
+		} catch (error) {
+			throw new InternalServerErrorException('Failed to fetch appointment details');
+		}
+	}
+
+	/**
+	 * Get available appointment dates for the next N days.
+	 * A date is considered available if it has at least one unbooked slot.
+	 * @param days The number of days to check from today.
+	 * @returns A promise that resolves to an array of date strings in 'YYYY-MM-DD' format.
+	 */
+	async getAvailableDatesForNextDays(days: number): Promise<string[]> {
+		const availableDates: string[] = [];
+		const today = dayjs().startOf('day');
+
+		for (let i = 0; i < days; i++) {
+			const currentDate = today.add(i, 'day');
+			const startOfDay = currentDate.toDate();
+			const endOfDay = currentDate.endOf('day').toDate();
+
+			const availableSlot = await this.slotRepo.findOne({
+				where: {
+					date: Between(startOfDay, endOfDay),
+					isBooked: false,
+				},
+			});
+
+			if (availableSlot) {
+				availableDates.push(currentDate.format('YYYY-MM-DD'));
+			}
+		}
+		return availableDates;
+	}
+	// async getAppointmentData(id:string){
+	// 	try {
+	// 		const appointment = await this.appointmentRepo.findOne({
+	// 			whe
+	// re: { }})
+	// }
 	async cancelBooking(id: string) {
 		try {
 			const patient = await this.appointmentRepo.findOne({
@@ -214,60 +445,5 @@ export class PatientDetailsService {
 			throw new BadRequestException(error.message);
 		}
 	}
-	async findAllStatus() {
-		const appointments = await this.appointmentRepo.find({
-			relations: ['slot'],
-		});
-		return appointments.map((a) => ({
-			slot: a.slot,
-			status: a.status,
-		}));
-	}
-	async findNextUpcomingSlot() {
-		const now = new Date();
-		const startOfToday = new Date(
-			now.getFullYear(),
-			now.getMonth(),
-			now.getDate(),
-		); // Start of today, e.g., 2023-10-27 00:00:00
-		const currentTime = now.toTimeString().slice(0, 5); // Get current time in HH:MM format
 
-		const appointments = await this.appointmentRepo.find({
-			relations: ['slot'],
-			where: [
-				{
-					status: Not('completed'), // exclude completed
-					slot: {
-						date: MoreThan(startOfToday),
-					},
-				},
-				{
-					status: Not('completed'), // exclude completed
-					slot: {
-						date: Between(
-							startOfToday,
-							new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000 - 1),
-						),
-						slot: MoreThan(currentTime),
-					},
-				},
-			],
-			order: {
-				slot: {
-					date: 'ASC',
-					slot: 'ASC',
-				},
-			},
-		});
-
-		// Return only the first upcoming slot
-		if (appointments.length > 0) {
-			return {
-				slot: appointments[0].slot,
-				status: appointments[0].status,
-			};
-		}
-
-		return null; // No upcoming slots
-	}
 }

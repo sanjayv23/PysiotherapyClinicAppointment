@@ -18,7 +18,7 @@ export class UserService {
 		private readonly userRepository: Repository<User>,
 		private readonly entityManager: EntityManager,
 	) {}
-	async isValidDate(dateString: string) {
+	isValidDate(dateString: string) {
 		// Regex for yyyy-mm-dd
 		const regex = /^\d{4}-\d{2}-\d{2}$/;
 		if (!regex.test(dateString)) {
@@ -49,8 +49,7 @@ export class UserService {
 				{ email: createUserDto.email },
 			],
 		});
-		console.log('existingUser',existingUser)
-		if(! await this.isValidDate(createUserDto.bdDate)){
+		if (!this.isValidDate(createUserDto.bdDate)) {
 			throw new BadRequestException('Date should be in yyyy-mm-dd format');
 		}
 
@@ -72,7 +71,9 @@ export class UserService {
 		try {
 			return this.userRepository.find();
 		} catch (error) {
-			throw new InternalServerErrorException();
+			throw new InternalServerErrorException(
+				error.message || 'Failed to fetch users',
+			);
 		}
 	}
 
@@ -85,7 +86,9 @@ export class UserService {
 			}
 			return user;
 		} catch (error) {
-			throw new InternalServerErrorException();
+			throw new InternalServerErrorException(
+				error.message || 'Failed to fetch user',
+			);
 		}
 	}
 
@@ -150,5 +153,34 @@ export class UserService {
 			role,
 		});
 		return this.userRepository.save(createAdmin);
+	}
+
+	async updateConversationState(
+		phoneNumber: string,
+		updates: Partial<User>,
+	): Promise<User> {
+		const user = await this.findByPhoneNumber(phoneNumber);
+		if (!user) throw new Error('User not found');
+
+		Object.assign(user, updates);
+		return this.userRepository.save(user);
+	}
+
+	async getConversationState(phoneNumber: string): Promise<Partial<User>> {
+		const user = await this.findByPhoneNumber(phoneNumber);
+		if (!user) throw new Error('User not found');
+		return {
+			currentConcern: user.currentConcern,
+			currentAppointmentDate: user.currentAppointmentDate,
+			currentSlot: user.currentSlot,
+		};
+	}
+
+	async clearConversationState(phoneNumber: string): Promise<User> {
+		return this.updateConversationState(phoneNumber, {
+			currentConcern: null,
+			currentAppointmentDate: null,
+			currentSlot: null,
+		});
 	}
 }

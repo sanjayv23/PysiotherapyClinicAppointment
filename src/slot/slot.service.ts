@@ -48,6 +48,19 @@ export class SlotService {
 		});
 	}
 
+	findAvailableByDate(targetDate: string) {
+		const startOfDay = new Date(`${targetDate}T00:00:00.000Z`);
+		const endOfDay = new Date(`${targetDate}T23:59:59.999Z`);
+
+		return this.slotsRepository.find({
+			where: {
+				date: Between(startOfDay, endOfDay),
+				isBooked: false,
+			},
+			order: { date: 'ASC' },
+		});
+	}
+
 	update(id: string, updateSlotDto: UpdateSlotDto) {
 		return this.slotsRepository.update(id, updateSlotDto);
 	}

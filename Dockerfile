@@ -1,5 +1,5 @@
 # Stage 1: Build the application
-FROM node:18-alpine AS build
+FROM node:20-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 # Use npm ci for faster, more reliable builds
@@ -8,7 +8,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Create the production image
-FROM node:18-alpine
+FROM node:20-alpine
 WORKDIR /app
 # Copy package.json and package-lock.json to install only production dependencies
 COPY --from=build /app/package*.json ./

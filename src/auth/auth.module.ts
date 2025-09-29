@@ -13,4 +13,4 @@ import { SessionModule } from 'src/session/session.module';
 	providers: [AuthService],
 	exports: [AuthService],
 })
-export class AuthModule {}
+export class AuthModule {}

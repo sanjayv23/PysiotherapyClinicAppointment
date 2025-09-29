@@ -1,0 +1,65 @@
+curl -X GET 'http://localhost:3001/reviews'
+
+curl -X GET 'http://localhost:3001/reviews/summary'
+
+curl -X GET 'http://localhost:3001/reviews/me' \
+  -H 'Authorization: Bearer REPLACE_USER_TOKEN'
+
+curl -X POST 'http://localhost:3001/reviews' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer REPLACE_USER_TOKEN' \
+  -d '{"rating": 5, "comment": "Excellent overall experience."}'
+
+curl -X PATCH 'http://localhost:3001/reviews/REVIEW_ID' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer REPLACE_USER_TOKEN' \
+  -d '{"rating": 4, "comment": "Good, but room for improvement."}'
+
+curl -X DELETE 'http://localhost:3001/reviews/REVIEW_ID' \
+  -H 'Authorization: Bearer REPLACE_USER_TOKEN'
+
+curl -X GET 'http://localhost:3001/reviews/pending' \
+  -H 'Authorization: Bearer REPLACE_ADMIN_TOKEN'
+
+curl -X PATCH 'http://localhost:3001/reviews/REVIEW_ID/approve' \
+  -H 'Authorization: Bearer REPLACE_ADMIN_TOKEN'
+
+curl -X POST 'http://localhost:3001/announcements' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer REPLACE_ADMIN_TOKEN' \
+  -d '{"text": "Clinic closed on Friday", "startDate": "2025-10-03", "endDate": "2025-10-03"}'
+
+curl -X GET 'http://localhost:3001/announcements' \
+  -H 'Authorization: Bearer REPLACE_ADMIN_TOKEN'
+
+curl -X GET 'http://localhost:3001/announcements/ANNOUNCEMENT_ID' \
+  -H 'Authorization: Bearer REPLACE_ADMIN_TOKEN'
+
+curl -X PATCH 'http://localhost:3001/announcements/ANNOUNCEMENT_ID' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer REPLACE_ADMIN_TOKEN' \
+  -d '{"text": "Updated clinic hours", "startDate": "2025-10-04", "endDate": "2025-10-06"}'
+
+curl -X DELETE 'http://localhost:3001/announcements/ANNOUNCEMENT_ID' \
+  -H 'Authorization: Bearer REPLACE_ADMIN_TOKEN'
+
+curl -X GET 'http://localhost:3001/announcements/upcoming'
+
+curl -X GET 'http://localhost:3001/announcements/active'
+
+curl -X GET 'http://localhost:3001/testimonials'
+
+curl -X GET 'http://localhost:3001/testimonials/TESTIMONIAL_ID'
+
+curl -X POST 'http://localhost:3001/testimonials' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer REPLACE_ADMIN_TOKEN' \
+  -d '{"clientName":"John Doe","clientBio":"Athlete","clientTestimonial":"Great service and staff!"}'
+
+curl -X PATCH 'http://localhost:3001/testimonials/TESTIMONIAL_ID' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer REPLACE_ADMIN_TOKEN' \
+  -d '{"clientBio":"Updated bio","clientTestimonial":"Even better after the follow-up!"}'
+
+curl -X DELETE 'http://localhost:3001/testimonials/TESTIMONIAL_ID' \
+  -H 'Authorization: Bearer REPLACE_ADMIN_TOKEN'

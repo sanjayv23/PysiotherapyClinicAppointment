@@ -13,7 +13,7 @@ export class Slot {
 	@PrimaryGeneratedColumn('uuid')
 	id: number;
 
-	@Column()
+	@Column({nullable: false})
 	slot: string;
 
 	@Column()

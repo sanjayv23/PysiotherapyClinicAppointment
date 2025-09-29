@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
 
-import { JwtService } from '@nestjs/jwt';
-
 import { OtpService } from 'src/otp/otp.service';
 import { UserService } from 'src/user/user.service';
 import { Role } from 'src/user/enum/role.enum';
@@ -9,6 +7,7 @@ import { EmailService } from 'src/email/email.service';
 import { SessionService } from 'src/session/session.service';
 import { User } from 'src/user/entities/user.entity';
 import { SmsService } from 'src/sms/sms.service';
+import { LoggerService } from 'src/logging/logger.service';
 
 @Injectable()
 export class AuthService {
@@ -16,27 +15,43 @@ export class AuthService {
 		private readonly otpService: OtpService,
 		private readonly userService: UserService,
 		private readonly emailService: EmailService,
-
 		private readonly sessionService: SessionService,
 		private readonly smsService: SmsService,
+		private readonly loggerService: LoggerService,
 	) {}
 
 	async requestEmailOtp(email: string) {
+		this.loggerService.logAuth('Email OTP request initiated', { email, type: 'admin' });
+		
 		const user = await this.userService.findByEmail(email);
 		if (!user || ![Role.ADMIN, Role.SUPERADMIN].includes(user.role)) {
+			this.loggerService.logSecurityEvent('Unauthorized email OTP request', 'medium', {
+				email,
+				reason: !user ? 'User not found' : 'Insufficient privileges',
+				userRole: user?.role,
+			});
 			return false;
 		}
+		
 		const code = await this.otpService.generateOtp({
 			to: email,
 			channel: 'email',
 		});
-		this.emailService.sendMail({
+		
+		await this.emailService.sendMail({
 			to: email,
 			subject: 'Your OTP Code',
 			text: `Your OTP code is ${code}`,
 		});
 
-		console.log('OTP Code:', code);
+		this.loggerService.logAuth('Email OTP sent successfully', {
+			email,
+			userId: user.id,
+			userRole: user.role,
+			otpLength: code.length,
+		});
+		
+		console.log('OTP Code:', code); // Keep for development
 		return true;
 	}
 
@@ -66,30 +81,59 @@ export class AuthService {
 	}
 
 	async requestMobileOtp(phoneNumber: string) {
+		this.loggerService.logAuth('Mobile OTP request initiated', { phoneNumber, type: 'user' });
+		
 		const user = await this.userService.findByPhoneNumber(phoneNumber);
 		if (!user) {
+			this.loggerService.logSecurityEvent('Mobile OTP request for non-existent user', 'medium', {
+				phoneNumber,
+				reason: 'User not found',
+			});
 			return false;
 		}
+		
 		const code = await this.otpService.generateOtp({
 			to: phoneNumber,
 			channel: 'sms',
 		});
 
-		console.log('Mobile OTP Code:', code);
+		this.loggerService.logAuth('Mobile OTP sent successfully', {
+			phoneNumber,
+			userId: user.id,
+			userRole: user.role,
+			otpLength: code.length,
+		});
+
+		console.log('Mobile OTP Code:', code); // Keep for development
 		return true;
 	}
 
 	async requestAdminMobileOtp(phoneNumber: string) {
+		this.loggerService.logAuth('Admin mobile OTP request initiated', { phoneNumber, type: 'admin' });
+		
 		const user = await this.userService.findByPhoneNumber(phoneNumber);
 		if (!user || ![Role.ADMIN, Role.SUPERADMIN].includes(user.role)) {
+			this.loggerService.logSecurityEvent('Unauthorized admin mobile OTP request', 'high', {
+				phoneNumber,
+				reason: !user ? 'User not found' : 'Insufficient privileges',
+				userRole: user?.role,
+			});
 			return false;
 		}
+		
 		const code = await this.otpService.generateOtp({
 			to: phoneNumber,
 			channel: 'sms',
 		});
 
-		console.log('Admin Mobile OTP Code:', code);
+		this.loggerService.logAuth('Admin mobile OTP sent successfully', {
+			phoneNumber,
+			userId: user.id,
+			userRole: user.role,
+			otpLength: code.length,
+		});
+
+		console.log('Admin Mobile OTP Code:', code); // Keep for development
 		return true;
 	}
 
@@ -97,15 +141,19 @@ export class AuthService {
 		return this.otpService.verifyOtp({ to: phoneNumber, channel: 'sms', code });
 	}
 
-	async loginWithOtp(
-		email: string,
-		code: string,
-		ipAddress?: string,
-		userAgent?: string,
-	) {
+	async loginWithOtp(email: string, code: string, ipAddress?: string, userAgent?: string) {
+		this.loggerService.logAuth('Email OTP login attempt', { email, ip: ipAddress });
+
 		const otpResult = await this.verifyEmailOtp(email, code);
 
 		if (!otpResult.data) {
+			this.loggerService.logSecurityEvent('Failed email OTP login attempt', 'medium', {
+				email,
+				ip: ipAddress,
+				userAgent,
+				reason: otpResult.message,
+				statusCode: otpResult.statusCode,
+			});
 			return {
 				success: false,
 				message: otpResult.message,
@@ -117,6 +165,11 @@ export class AuthService {
 		// Get user details
 		const user = await this.userService.findByEmail(email);
 		if (!user) {
+			this.loggerService.logError('User not found during login', {
+				email,
+				ip: ipAddress,
+				userAgent,
+			});
 			return {
 				success: false,
 				message: 'User not found',
@@ -131,6 +184,15 @@ export class AuthService {
 			ipAddress,
 			userAgent,
 		);
+		
+		this.loggerService.logAuth('Email OTP login successful', {
+			email,
+			userId: user.id,
+			userRole: user.role,
+			sessionId: session.id,
+			ip: ipAddress,
+			userAgent,
+		});
 
 		return {
 			success: true,
@@ -150,15 +212,19 @@ export class AuthService {
 		};
 	}
 
-	async loginWithMobileOtp(
-		phoneNumber: string,
-		code: string,
-		ipAddress?: string,
-		userAgent?: string,
-	) {
+	async loginWithMobileOtp(phoneNumber: string, code: string, ipAddress?: string, userAgent?: string) {
+		this.loggerService.logAuth('Mobile OTP login attempt', { phoneNumber, ip: ipAddress });
+		
 		const otpResult = await this.verifyMobileOtp(phoneNumber, code);
 
 		if (!otpResult.data) {
+			this.loggerService.logSecurityEvent('Failed mobile OTP login attempt', 'medium', {
+				phoneNumber,
+				ip: ipAddress,
+				userAgent,
+				reason: otpResult.message,
+				statusCode: otpResult.statusCode,
+			});
 			return {
 				success: false,
 				message: otpResult.message,
@@ -170,6 +236,11 @@ export class AuthService {
 		// Get user details
 		const user = await this.userService.findByPhoneNumber(phoneNumber);
 		if (!user) {
+			this.loggerService.logError('User not found during mobile login', {
+				phoneNumber,
+				ip: ipAddress,
+				userAgent,
+			});
 			return {
 				success: false,
 				message: 'User not found',
@@ -184,6 +255,15 @@ export class AuthService {
 			ipAddress,
 			userAgent,
 		);
+
+		this.loggerService.logAuth('Mobile OTP login successful', {
+			phoneNumber,
+			userId: user.id,
+			userRole: user.role,
+			sessionId: session.id,
+			ip: ipAddress,
+			userAgent,
+		});
 
 		return {
 			success: true,
@@ -204,8 +284,12 @@ export class AuthService {
 		};
 	}
 
-	async logout(sessionId: string) {
+	async logout(sessionId: string, userId?: string) {
+		this.loggerService.logAuth('Logout initiated', { sessionId, userId });
+		
 		await this.sessionService.deactivateSession(sessionId);
+		
+		this.loggerService.logAuth('Logout successful', { sessionId, userId });
 		return {
 			success: true,
 			message: 'Logout successful',
@@ -215,7 +299,11 @@ export class AuthService {
 	}
 
 	async logoutAllSessions(userId: string) {
+		this.loggerService.logAuth('Logout all sessions initiated', { userId });
+		
 		await this.sessionService.deactivateAllUserSessions(userId);
+		
+		this.loggerService.logAuth('All sessions logged out successfully', { userId });
 		return {
 			success: true,
 			message: 'All sessions logged out successfully',
@@ -225,12 +313,8 @@ export class AuthService {
 	}
 
 	// Unified OTP Methods
-	async requestUnifiedOtp(
-		email?: string,
-		phoneNumber?: string,
-		isAdmin: boolean = false,
-	) {
-		const contactType = phoneNumber ? 'sms' : 'email';
+	async requestUnifiedOtp(email?: string, phoneNumber?: string, isAdmin: boolean = false) {
+		const contactType = email ? 'email' : 'sms';
 		const contactValue = email || phoneNumber;
 		console.log('contactValue', contactValue);
 		console.log('contacttype', contactType);
@@ -274,7 +358,6 @@ export class AuthService {
 		try {
 			const code = await this.otpService.generateOtp({
 				to: contactValue,
-
 				channel: contactType,
 			});
 
@@ -286,7 +369,7 @@ export class AuthService {
 					text: `Your OTP code is ${code}`,
 				});
 			} else {
-				// SMS is handled automatically by the OTP service
+				// SMS handled by OTP service integration
 			}
 
 			console.log(`OTP Code for ${contactType}:`, code);
@@ -296,7 +379,7 @@ export class AuthService {
 				message: `OTP sent to ${contactType}`,
 				data: {
 					contactType,
-					contactValue: contactValue.replace(/(.{3}).*(.{3})/, '$1***$2'), // Mask for security
+					contactValue: contactValue.replace(/(.{3}).*(.{3})/, '$1***$2'),
 				},
 				statusCode: 200,
 			};
@@ -310,14 +393,8 @@ export class AuthService {
 		}
 	}
 
-	async loginWithUnifiedOtp(
-		email?: string,
-		phoneNumber?: string,
-		code?: string,
-		ipAddress?: string,
-		userAgent?: string,
-	) {
-		const contactType = phoneNumber ? 'sms' : 'email';
+	async loginWithUnifiedOtp(email?: string, phoneNumber?: string, code?: string, ipAddress?: string, userAgent?: string) {
+		const contactType = email ? 'email' : 'sms';
 		const contactValue = email || phoneNumber;
 
 		if (!contactValue || !code) {
@@ -370,6 +447,11 @@ export class AuthService {
 			ipAddress,
 			userAgent,
 		);
+
+		// Mark user as OTP verified
+		try {
+			await this.userService.update(user.id, { isOtpVerified: true } as any);
+		} catch {}
 
 		return {
 			success: true,

@@ -68,4 +68,6 @@ export class PatientEntity {
 
   @UpdateDateColumn()
   updatedAt: Date;
+
+
 }
