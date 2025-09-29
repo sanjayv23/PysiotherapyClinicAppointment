@@ -29,6 +29,9 @@ import { WhatsappController } from './whatsapp/whatsapp.controller';
 import { WhatsappService } from './whatsapp/whatsapp.service';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { LoggingModule } from './logging/logging.module';
+import { TestimonialModule } from './testimonial/testimonial.module';
+import { ReviewModule } from './review/review.module';
+import { AnnouncementModule } from './announcement/announcement.module';
 
 @Module({
 	imports: [
@@ -44,9 +47,12 @@ import { LoggingModule } from './logging/logging.module';
 		DoctorModule,
 		SlotModule,
 		SessionModule,
-		WhatsappModule,
+WhatsappModule,
 		
-		PatientDetailsModule,
+PatientDetailsModule,
+		AnnouncementModule,
+		ReviewModule,
+		TestimonialModule,
 		ThrottlerModule.forRoot([
 			{
 				ttl: 60,

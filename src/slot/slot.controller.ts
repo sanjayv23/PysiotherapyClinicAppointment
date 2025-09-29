@@ -17,7 +17,7 @@ import { Roles } from 'src/auth/decorators/roles.decorator';
 import { UseGuards } from '@nestjs/common';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles( 'admin', 'superadmin')
+@Roles('admin', 'superadmin')
 @Controller('slot')
 export class SlotController {
 	constructor(private readonly slotService: SlotService) {}
@@ -31,11 +31,11 @@ export class SlotController {
 	async findAll() {
 		return this.slotService.findAll();
 	}
-  
-    @Get('by-date')
-    async findByDate(@Query('date') date: string) {
-      return this.slotService.findByDate(date);
-    }
+
+	@Get('by-date')
+	async findByDate(@Query('date') date: string) {
+		return this.slotService.findByDate(date);
+	}
 
 	@Get(':id')
 	async findOne(@Param('id') id: string) {

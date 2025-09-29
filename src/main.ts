@@ -1,12 +1,23 @@
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 /* eslint-disable @typescript-eslint/no-base-to-string */
 import * as nodeCrypto from 'crypto';
-// polyfills.ts
- import { randomUUID } from "crypto";
-(global as any).crypto = { randomUUID };
-
-// make Node's crypto available globally (for libs like @nestjs/typeorm)
-(globalThis as any).crypto = nodeCrypto;
+// Safe polyfill/setup for globalThis.crypto.randomUUID without overriding read-only globals
+try {
+  const g: any = globalThis as any;
+  if (!g.crypto) {
+    g.crypto = {} as any;
+  }
+  if (typeof g.crypto.randomUUID !== 'function') {
+    if (typeof (nodeCrypto as any).randomUUID === 'function') {
+      g.crypto.randomUUID = (nodeCrypto as any).randomUUID.bind(nodeCrypto);
+    } else {
+      // Fallback: synthesize a UUID-like string
+      g.crypto.randomUUID = () => nodeCrypto.randomBytes(16).toString('hex');
+    }
+  }
+} catch {
+  // ignore if environment forbids modification
+}
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';

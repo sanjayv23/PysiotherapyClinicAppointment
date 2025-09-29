@@ -23,7 +23,6 @@ export class AuthController {
 	private readonly logger = new Logger(AuthController.name);
 	constructor(private readonly authService: AuthService) {}
 
-	
 	@Post('request-otp')
 	async requestUnifiedOtp(@Body() dto: UnifiedOtpRequestDto) {
 		const result = await this.authService.requestUnifiedOtp(
@@ -42,7 +41,6 @@ export class AuthController {
 		return result;
 	}
 
-	
 	@Post('login')
 	async loginWithUnifiedOtp(
 		@Body() dto: UnifiedOtpLoginDto,
@@ -77,7 +75,6 @@ export class AuthController {
 		return result;
 	}
 
-
 	@Post('logout')
 	@UseGuards(JwtAuthGuard)
 	@Roles('user', 'admin', 'superadmin')
@@ -98,9 +95,6 @@ export class AuthController {
 		});
 		return result;
 	}
-
-	
-    
 
 	@UseGuards(JwtAuthGuard)
 	@Get('verify-token')

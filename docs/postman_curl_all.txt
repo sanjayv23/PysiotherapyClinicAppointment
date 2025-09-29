@@ -1,0 +1,220 @@
+# Base health and root
+curl -X GET 'http://localhost:3001/'
+
+curl -X GET 'http://localhost:3001/health'
+
+# Auth (OTP flow)
+# Request OTP (provide either email or phoneNumber or both)
+curl -X POST 'http://localhost:3001/auth/request-otp' \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"user@example.com","phoneNumber":"9998887777"}'
+
+# Login with OTP (stores auth cookie); replace code with the received OTP
+curl -X POST 'http://localhost:3001/auth/login' \
+  -H 'Content-Type: application/json' \
+  -c cookies.txt \
+  -d '{"email":"user@example.com","phoneNumber":"9998887777","code":"123456"}'
+
+# Verify token (cookie-based)
+curl -X GET 'http://localhost:3001/auth/verify-token' -b cookies.txt
+
+# Logout (cookie-based)
+curl -X POST 'http://localhost:3001/auth/logout' -b cookies.txt
+
+# Or use Bearer token instead of cookies (replace {{USER_TOKEN}})
+curl -X GET 'http://localhost:3001/auth/verify-token' \
+  -H 'Authorization: Bearer {{USER_TOKEN}}'
+
+# User
+curl -X POST 'http://localhost:3001/user' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"John Doe","phoneNumber":"9998887777","email":"user@example.com"}'
+
+curl -X GET 'http://localhost:3001/user' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X GET 'http://localhost:3001/user/me' \
+  -H 'Authorization: Bearer {{USER_TOKEN}}'
+
+curl -X PATCH 'http://localhost:3001/user/{{USER_ID}}' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{USER_OR_ADMIN_TOKEN}}' \
+  -d '{"name":"Updated Name"}'
+
+curl -X DELETE 'http://localhost:3001/user/{{USER_ID}}' \
+  -H 'Authorization: Bearer {{USER_OR_ADMIN_TOKEN}}'
+
+# Patient Details
+curl -X GET 'http://localhost:3001/patient-details' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X POST 'http://localhost:3001/patient-details' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{USER_OR_ADMIN_TOKEN}}' \
+  -d '{
+    "name":"Jane Patient",
+    "phone_number":9876543210,
+    "email":"patient@example.com",
+    "concerns":"back",
+    "additional_notes":"Lower back pain",
+    "appointmentDate":"2025-10-05",
+    "appointmentSlot":"10:00 AM"
+  }'
+
+curl -X GET 'http://localhost:3001/patient-details/admin?date=2025-10-05' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X GET 'http://localhost:3001/patient-details/{{PATIENT_ID}}' \
+  -H 'Authorization: Bearer {{USER_OR_ADMIN_TOKEN}}'
+
+curl -X PATCH 'http://localhost:3001/patient-details/{{PATIENT_ID}}' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{USER_OR_ADMIN_TOKEN}}' \
+  -d '{"additional_notes":"Updated notes"}'
+
+curl -X DELETE 'http://localhost:3001/patient-details/admin/{{PATIENT_ID}}' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X PATCH 'http://localhost:3001/patient-details/admin/{{PATIENT_ID}}' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}' \
+  -d '{"status":"approved"}'
+
+curl -X DELETE 'http://localhost:3001/patient-details/cancel/{{APPOINTMENT_ID}}' \
+  -H 'Authorization: Bearer {{USER_OR_ADMIN_TOKEN}}'
+
+# Slot (admin only)
+curl -X POST 'http://localhost:3001/slot' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}' \
+  -d '{"date":"2025-10-05","slot":"10:00 AM"}'
+
+curl -X GET 'http://localhost:3001/slot' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X GET 'http://localhost:3001/slot/by-date?date=2025-10-05' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X GET 'http://localhost:3001/slot/{{SLOT_ID}}' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X PATCH 'http://localhost:3001/slot/{{SLOT_ID}}' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}' \
+  -d '{"slot":"11:00 AM"}'
+
+curl -X DELETE 'http://localhost:3001/slot/{{SLOT_ID}}' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+# Billing
+curl -X POST 'http://localhost:3001/billing' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "patientId":"{{PATIENT_ID}}",
+    "items":[{"description":"Consultation","amount":500}]
+  }'
+
+curl -X GET 'http://localhost:3001/billing'
+
+curl -X GET 'http://localhost:3001/billing/{{BILLING_ID}}'
+
+curl -X PATCH 'http://localhost:3001/billing/{{BILLING_ID}}/paid'
+
+# Doctor
+curl -X POST 'http://localhost:3001/doctor' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Dr. Smith","specialty":"Physiotherapy"}'
+
+curl -X GET 'http://localhost:3001/doctor'
+
+curl -X GET 'http://localhost:3001/doctor/{{DOCTOR_ID}}'
+
+curl -X PATCH 'http://localhost:3001/doctor/{{DOCTOR_ID}}' \
+  -H 'Content-Type: application/json' \
+  -d '{"specialty":"Sports Physio"}'
+
+curl -X DELETE 'http://localhost:3001/doctor/{{DOCTOR_ID}}'
+
+# Notification
+curl -X POST 'http://localhost:3001/notification/sms' \
+  -H 'Content-Type: application/json' \
+  -d '{"phone_number":"9998887777","message":"Hello from API"}'
+
+# WhatsApp webhook (Twilio) and admin list
+curl -X POST 'http://localhost:3001/whatsapp/sms' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  -H 'x-twilio-signature: {{TWILIO_SIGNATURE}}' \
+  --data-urlencode 'From=whatsapp:+919998887777' \
+  --data-urlencode 'Body=Hi'
+
+curl -X GET 'http://localhost:3001/whatsapp/unhandled' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+# Testimonials
+curl -X GET 'http://localhost:3001/testimonials'
+
+curl -X GET 'http://localhost:3001/testimonials/{{TESTIMONIAL_ID}}'
+
+curl -X POST 'http://localhost:3001/testimonials' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}' \
+  -d '{"clientName":"John Doe","clientBio":"Athlete","clientTestimonial":"Great service and staff!"}'
+
+curl -X PATCH 'http://localhost:3001/testimonials/{{TESTIMONIAL_ID}}' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}' \
+  -d '{"clientBio":"Updated bio","clientTestimonial":"Even better after the follow-up!"}'
+
+curl -X DELETE 'http://localhost:3001/testimonials/{{TESTIMONIAL_ID}}' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+# Reviews
+curl -X GET 'http://localhost:3001/reviews'
+
+curl -X GET 'http://localhost:3001/reviews/summary'
+
+curl -X GET 'http://localhost:3001/reviews/me' \
+  -H 'Authorization: Bearer {{USER_TOKEN}}'
+
+curl -X POST 'http://localhost:3001/reviews' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{USER_TOKEN}}' \
+  -d '{"rating": 5, "comment": "Excellent overall experience."}'
+
+curl -X PATCH 'http://localhost:3001/reviews/{{REVIEW_ID}}' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{USER_OR_ADMIN_TOKEN}}' \
+  -d '{"rating": 4, "comment": "Good, but room for improvement."}'
+
+curl -X DELETE 'http://localhost:3001/reviews/{{REVIEW_ID}}' \
+  -H 'Authorization: Bearer {{USER_OR_ADMIN_TOKEN}}'
+
+curl -X GET 'http://localhost:3001/reviews/pending' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X PATCH 'http://localhost:3001/reviews/{{REVIEW_ID}}/approve' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+# Announcements
+curl -X POST 'http://localhost:3001/announcements' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}' \
+  -d '{"text": "Clinic closed on Friday", "startDate": "2025-10-03", "endDate": "2025-10-03"}'
+
+curl -X GET 'http://localhost:3001/announcements' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X GET 'http://localhost:3001/announcements/{{ANNOUNCEMENT_ID}}' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X PATCH 'http://localhost:3001/announcements/{{ANNOUNCEMENT_ID}}' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}' \
+  -d '{"text": "Updated clinic hours", "startDate": "2025-10-04", "endDate": "2025-10-06"}'
+
+curl -X DELETE 'http://localhost:3001/announcements/{{ANNOUNCEMENT_ID}}' \
+  -H 'Authorization: Bearer {{ADMIN_TOKEN}}'
+
+curl -X GET 'http://localhost:3001/announcements/upcoming'
+
+curl -X GET 'http://localhost:3001/announcements/active'
