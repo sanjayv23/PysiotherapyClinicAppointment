@@ -1,7 +1,6 @@
 import {
 	BadRequestException,
 	HttpException,
-	HttpStatus,
 	Injectable,
 	InternalServerErrorException,
 	NotFoundException,
@@ -12,7 +11,6 @@ import { AppointmentEntity } from './entities/appointment.entity';
 import { Repository, Between, EntityManager, Brackets } from 'typeorm';
 import type { CreatePatientInfoDto } from './dto/create-patient-info.dto';
 import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
-import { TwilioService } from 'src/notification/twilio.service';
 import { Slot } from 'src/slot/entities/slot.entity';
 import { LoggerService } from 'src/logging/logger.service';
 import dayjs from 'dayjs';
@@ -30,22 +28,33 @@ export class PatientDetailsService {
 	) {}
 	/** Get all patients */
 	async findAll() {
-		this.loggerService.logBusinessEvent('Fetch all patients initiated', 'Patient', 'all');
-		
+		this.loggerService.logBusinessEvent(
+			'Fetch all patients initiated',
+			'Patient',
+			'all',
+		);
+
 		try {
-			const patients = await this.patientRepo.find({ relations: ['appointments'] });
-			
-			this.loggerService.logBusinessEvent('All patients fetched successfully', 'Patient', 'all', {
-				count: patients.length,
+			const patients = await this.patientRepo.find({
+				relations: ['appointments'],
 			});
-			
+
+			this.loggerService.logBusinessEvent(
+				'All patients fetched successfully',
+				'Patient',
+				'all',
+				{
+					count: patients.length,
+				},
+			);
+
 			return patients;
 		} catch (error) {
 			this.loggerService.logError('Failed to fetch patients', {
 				error: error.message,
 				stack: error.stack,
 			});
-			
+
 			throw new InternalServerErrorException('Failed to fetch patients');
 		}
 	}
@@ -57,16 +66,26 @@ export class PatientDetailsService {
 				try {
 					// Step 1: Find the requested slot (date-only match to avoid timezone issues)
 					const slotVariants = this.generateSlotVariants(data.appointmentSlot);
-					const rangeLikes = this.generateRangeLikePatterns(data.appointmentSlot);
+					const rangeLikes = this.generateRangeLikePatterns(
+						data.appointmentSlot,
+					);
 					const targetSlot = await transactionalEntityManager
 						.createQueryBuilder(Slot, 'slot')
-						.where('CAST(slot.date AS DATE) = :date', { date: data.appointmentDate })
-						.andWhere(new Brackets((qb) => {
-							qb.where('slot.slot IN (:...variants)', { variants: slotVariants });
-							rangeLikes.forEach((like, idx) => {
-								qb.orWhere(`slot.slot LIKE :like${idx}`, { [`like${idx}`]: like });
-							});
-						}))
+						.where('CAST(slot.date AS DATE) = :date', {
+							date: data.appointmentDate,
+						})
+						.andWhere(
+							new Brackets((qb) => {
+								qb.where('slot.slot IN (:...variants)', {
+									variants: slotVariants,
+								});
+								rangeLikes.forEach((like, idx) => {
+									qb.orWhere(`slot.slot LIKE :like${idx}`, {
+										[`like${idx}`]: like,
+									});
+								});
+							}),
+						)
 						.getOne();
 
 					if (!targetSlot) {
@@ -88,12 +107,6 @@ export class PatientDetailsService {
 					// Step 3: Create Patient
 					const userType =
 						data.concerns === 'others' ? 'new_user' : 'existing_user';
-					const patient = transactionalEntityManager.create(PatientEntity, {
-						name: data.name,
-						phone_number: data.phone_number,
-						email: data.email ?? '',
-						user: userType,
-					});
 					// const savedPatient = await transactionalEntityManager.save(
 					// 	PatientEntity,
 					// 	patient,
@@ -110,7 +123,6 @@ export class PatientDetailsService {
 							status: userType === 'new_user' ? 'submited' : 'booked',
 							payment: 'UNPAID',
 							user: { id: userId },
-							patient: savedPatient, 
 						},
 					);
 					console.log('appointment', appointment);
@@ -118,14 +130,16 @@ export class PatientDetailsService {
 					return await transactionalEntityManager.save(
 						AppointmentEntity,
 						appointment,
-						
 					);
 				} catch (error) {
 					// Surface domain errors directly
 					if (error instanceof HttpException) throw error;
 					// Log unexpected errors and include cause for easier debugging
-					// eslint-disable-next-line no-console
-					console.error('Unexpected error creating patient & appointment:', error);
+
+					console.error(
+						'Unexpected error creating patient & appointment:',
+						error,
+					);
 					throw new InternalServerErrorException(
 						`Failed to create patient & appointment: ${error?.message ?? 'Unknown error'}`,
 					);
@@ -162,16 +176,18 @@ export class PatientDetailsService {
 		const lowerDot = `${hour}.${minuteStr} ${mer.toLowerCase()}`;
 
 		// Return unique variants
-		return Array.from(new Set([
-			canonical,
-			noMinutes,
-			dotFormat,
-			noMeridiem,
-			hourOnly,
-			lowerCanon,
-			lowerNoMin,
-			lowerDot,
-		]));
+		return Array.from(
+			new Set([
+				canonical,
+				noMinutes,
+				dotFormat,
+				noMeridiem,
+				hourOnly,
+				lowerCanon,
+				lowerNoMin,
+				lowerDot,
+			]),
+		);
 	}
 
 	/** Generate LIKE patterns for range slots (e.g., "6:00-%", "6-%") */
@@ -279,12 +295,12 @@ export class PatientDetailsService {
 					const appointment = await transactionalEntityManager.findOne(
 						AppointmentEntity,
 						{
-							where: { 
+							where: {
 								appointment_id: appointmentId,
-								user: { id: userId } // Ensure user can only cancel their own appointments
+								user: { id: userId }, // Ensure user can only cancel their own appointments
 							},
-							relations: ['slot', 'patient']
-						}
+							relations: ['slot', 'patient'],
+						},
 					);
 
 					if (!appointment) {
@@ -316,7 +332,7 @@ export class PatientDetailsService {
 						appointmentId: appointment.appointment_id,
 						patientName: appointment.patient.name,
 						appointmentDate: appointment.appointmentDate,
-						slot: appointment.slot?.slot
+						slot: appointment.slot?.slot,
 					};
 				} catch (error) {
 					if (error instanceof HttpException) throw error;
@@ -332,9 +348,9 @@ export class PatientDetailsService {
 	async getUserAppointments(userId: string) {
 		try {
 			const appointments = await this.appointmentRepo.find({
-				where: { 
+				where: {
 					user: { id: userId },
-					status: 'booked' // Only show booked appointments that can be cancelled
+					status: 'booked', // Only show booked appointments that can be cancelled
 				},
 				relations: ['patient', 'slot'],
 				select: {
@@ -355,7 +371,9 @@ export class PatientDetailsService {
 
 			return appointments;
 		} catch (error) {
-			throw new InternalServerErrorException('Failed to fetch user appointments');
+			throw new InternalServerErrorException(
+				'Failed to fetch user appointments',
+			);
 		}
 	}
 
@@ -363,9 +381,9 @@ export class PatientDetailsService {
 	async getAppointmentById(appointmentId: string, userId: string) {
 		try {
 			const appointment = await this.appointmentRepo.findOne({
-				where: { 
+				where: {
 					appointment_id: appointmentId,
-					user: { id: userId }
+					user: { id: userId },
 				},
 				relations: ['patient', 'slot'],
 				select: {
@@ -385,7 +403,9 @@ export class PatientDetailsService {
 
 			return appointment;
 		} catch (error) {
-			throw new InternalServerErrorException('Failed to fetch appointment details');
+			throw new InternalServerErrorException(
+				'Failed to fetch appointment details',
+			);
 		}
 	}
 
