@@ -3,28 +3,20 @@ import {
 	Body,
 	Controller,
 	Delete,
-	FileTypeValidator,
 	Get,
 	InternalServerErrorException,
-	MaxFileSizeValidator,
 	Param,
-	ParseFilePipe,
-	ParseIntPipe,
 	Patch,
 	Post,
-	Put,
 	Query,
 	Req,
-	UploadedFile,
 	UseGuards,
 	UseInterceptors,
-	ValidationPipe,
 } from '@nestjs/common';
 import { PatientDetailsService } from './patient-details.service';
 import { CreatePatientInfoDto } from './dto/create-patient-info.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { UpdatePatientInfo } from './dto/update-patient-info.dto';
-import { plainToInstance } from 'class-transformer';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
@@ -89,8 +81,8 @@ export class PatientDetailsController {
 		}
 	}
 	@Get('live-status')
-	getUserStatus(){
-		return this.data.findNextUpcomingSlot()
+	getUserStatus() {
+		return this.data.findNextUpcomingSlot();
 	}
 
 	@Get(':id')
@@ -136,11 +128,9 @@ export class PatientDetailsController {
 	}
 
 	@Delete('cancel/:id')
-	@UseGuards(JwtAuthGuard,RolesGuard)
-	@Roles('user','admin','superadmin')
-	cancelBooking(@Param('id') id:string){
-		return this.data.cancelBooking(id)
+	@UseGuards(JwtAuthGuard, RolesGuard)
+	@Roles('user', 'admin', 'superadmin')
+	cancelBooking(@Param('id') id: string) {
+		return this.data.cancelBooking(id);
 	}
-
-	
 }

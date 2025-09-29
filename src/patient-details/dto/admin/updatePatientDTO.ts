@@ -17,14 +17,15 @@ export enum Payment {
 
 export class UpdatePatientDTOByAdmin {
 	@IsOptional()
-    @Transform(({value})=>value ?? Payment.UNPAID)
+	@Transform(({ value }) => value ?? Payment.UNPAID)
 	@IsEnum(Payment, { message: 'Payment must be either paid or unpaid' })
 	payment?: Payment;
 
 	@IsOptional()
-	@Transform(({ value}) => value ?? Status.SUBMITTED)
+	@Transform(({ value }) => value ?? Status.SUBMITTED)
 	@IsEnum(Status, {
-		message: 'Status must be one of submited, approved, booked, completed, cancelled or in-progress',
+		message:
+			'Status must be one of submited, approved, booked, completed, cancelled or in-progress',
 	})
 	status?: Status;
 }

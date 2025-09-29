@@ -6,7 +6,6 @@ import {
 	ManyToOne,
 	OneToOne,
 	PrimaryGeneratedColumn,
-	Unique,
 	UpdateDateColumn,
 } from 'typeorm';
 // import { PatientEntity } from './patient-data.entity';
@@ -49,11 +48,14 @@ export class AppointmentEntity {
 	@Column()
 	appointmentDate: Date;
 
-	@OneToOne(() => Slot, (slot) => slot.appointment,{ eager: true })
+	@OneToOne(() => Slot, (slot) => slot.appointment, { eager: true })
 	@JoinColumn()
 	slot: Slot;
 	// Link appointment → user
-	@ManyToOne(() => User, (user) => user.appointments, { onDelete: 'CASCADE',eager: true })
+	@ManyToOne(() => User, (user) => user.appointments, {
+		onDelete: 'CASCADE',
+		eager: true,
+	})
 	user: User;
 
 	@CreateDateColumn()

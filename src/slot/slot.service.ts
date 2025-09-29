@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import {
+	BadRequestException,
+	ConflictException,
+	Injectable,
+} from '@nestjs/common';
 import { CreateSlotDto } from './dto/create-slot.dto';
 import { UpdateSlotDto } from './dto/update-slot.dto';
 import { Between, EntityManager, MoreThanOrEqual, Repository } from 'typeorm';
@@ -82,60 +86,59 @@ export class SlotService {
 		return this.slotsRepository.save(slot);
 	}
 	// Bulk slot creation (new method)
-  async createBulk(createBulkSlotsDto) {
-    const { slots } = createBulkSlotsDto;
+	async createBulk(createBulkSlotsDto) {
+		const { slots } = createBulkSlotsDto;
 
-    // Check for duplicates within the request
-    const slotKeys = slots.map(s => `${s.date}-${s.slot}`);
-    const uniqueSlotKeys = new Set(slotKeys);
-    
-    if (slotKeys.length !== uniqueSlotKeys.size) {
-      throw new BadRequestException('Duplicate slots found in request');
-    }
+		// Check for duplicates within the request
+		const slotKeys = slots.map((s) => `${s.date}-${s.slot}`);
+		const uniqueSlotKeys = new Set(slotKeys);
 
-    // Check for existing slots in database
-    const existingSlots = await this.slotsRepository.find({
-      where: slots.map(slot => ({
-        slot: slot.slot,
-        date: slot.date,
-      })),
-    });
+		if (slotKeys.length !== uniqueSlotKeys.size) {
+			throw new BadRequestException('Duplicate slots found in request');
+		}
 
-    if (existingSlots.length > 0) {
-      const existingSlotStrings = existingSlots.map(
-        s => `${s.date} at ${s.slot}`
-      );
-      throw new ConflictException(
-        `The following slots already exist: ${existingSlotStrings.join(', ')}`
-      );
-    }
+		// Check for existing slots in database
+		const existingSlots = await this.slotsRepository.find({
+			where: slots.map((slot) => ({
+				slot: slot.slot,
+				date: slot.date,
+			})),
+		});
 
-    // Create all slots
-    const createdSlots = this.slotsRepository.create(slots);
-    const savedSlots = await this.slotsRepository.save(createdSlots);
+		if (existingSlots.length > 0) {
+			const existingSlotStrings = existingSlots.map(
+				(s) => `${s.date} at ${s.slot}`,
+			);
+			throw new ConflictException(
+				`The following slots already exist: ${existingSlotStrings.join(', ')}`,
+			);
+		}
 
-    return {
-      message: `${savedSlots.length} slot(s) created successfully`,
-      count: savedSlots.length,
-      slots: savedSlots,
-    };
-  }
+		// Create all slots
+		const createdSlots = this.slotsRepository.create(slots);
+		const savedSlots = await this.slotsRepository.save(createdSlots);
 
+		return {
+			message: `${savedSlots.length} slot(s) created successfully`,
+			count: savedSlots.length,
+			slots: savedSlots,
+		};
+	}
 
-  //get upcoming slots
- async getUpcomingSlots() {
-    const today = new Date();
-    // Reset time so we only compare dates
-    today.setHours(0, 0, 0, 0);
+	//get upcoming slots
+	async getUpcomingSlots() {
+		const today = new Date();
+		// Reset time so we only compare dates
+		today.setHours(0, 0, 0, 0);
 
-    return this.slotsRepository.find({
-      where: {
-        date: MoreThanOrEqual(today), // 👈 Only future slots
-      },
-      order: {
-        date: 'ASC', // sort earliest first
-        slot: 'ASC',
-      },
-    });
-  }
+		return this.slotsRepository.find({
+			where: {
+				date: MoreThanOrEqual(today), // 👈 Only future slots
+			},
+			order: {
+				date: 'ASC', // sort earliest first
+				slot: 'ASC',
+			},
+		});
+	}
 }

@@ -12,9 +12,12 @@ import { SessionModule } from 'src/session/session.module';
 import { Slot } from 'src/slot/entities/slot.entity';
 
 @Module({
-	imports: [TypeOrmModule.forFeature([PatientEntity, AppointmentEntity,Slot]), SessionModule],
+	imports: [
+		TypeOrmModule.forFeature([PatientEntity, AppointmentEntity, Slot]),
+		SessionModule,
+	],
 	controllers: [PatientDetailsController],
-	providers: [PatientDetailsService,TwilioService],
-	exports: [PatientDetailsService,TypeOrmModule], // <-- export if other modules need it
+	providers: [PatientDetailsService, TwilioService],
+	exports: [PatientDetailsService, TypeOrmModule], // <-- export if other modules need it
 })
 export class PatientDetailsModule {}
