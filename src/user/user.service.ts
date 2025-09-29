@@ -42,12 +42,14 @@ export class UserService {
 	}
 
 	async create(createUserDto: CreateUserDto) {
+		console.log('create',createUserDto)
 		const existingUser = await this.userRepository.findOne({
 			where: [
 				{ phoneNumber: createUserDto.phoneNumber },
 				{ email: createUserDto.email },
 			],
 		});
+		console.log('existingUser',existingUser)
 		if(! await this.isValidDate(createUserDto.bdDate)){
 			throw new BadRequestException('Date should be in yyyy-mm-dd format');
 		}

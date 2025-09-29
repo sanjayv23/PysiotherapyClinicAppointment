@@ -1,3 +1,4 @@
+import { Type } from "class-transformer";
 import { IsBoolean, IsDate, IsInt, IsOptional, IsString } from "class-validator";
 
 export class CreateSlotDto {
@@ -5,6 +6,8 @@ export class CreateSlotDto {
     slot:string;
 
     @IsDate()
+    
+     @Type(() => Date)
     date:Date;
 
     @IsOptional()

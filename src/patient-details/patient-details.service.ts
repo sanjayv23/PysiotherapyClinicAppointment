@@ -76,10 +76,10 @@ export class PatientDetailsService {
 						email: data.email,
 						user: userType,
 					});
-					// const savedPatient = await transactionalEntityManager.save(
-					// 	PatientEntity,
-					// 	patient,
-					// );
+					const savedPatient = await transactionalEntityManager.save(
+						PatientEntity,
+						patient,
+					);
 
 					// Step 4: Create Appointment and link the slot
 					const appointment = transactionalEntityManager.create(
@@ -92,6 +92,7 @@ export class PatientDetailsService {
 							status: userType === 'new_user' ? 'submited' : 'booked',
 							payment: 'UNPAID',
 							user: { id: userId },
+							patient: savedPatient, 
 						},
 					);
 					console.log('appointment', appointment);
@@ -99,6 +100,7 @@ export class PatientDetailsService {
 					return await transactionalEntityManager.save(
 						AppointmentEntity,
 						appointment,
+						
 					);
 				} catch (error) {
 					if (error instanceof HttpException) throw error;
@@ -169,11 +171,11 @@ export class PatientDetailsService {
 				payment: true,
 				concerns: true,
 				additional_notes: true,
-				// patient: {
-				// 	name: true,
-				// 	phone_number: true,
-				// 	email: true,
-				// },
+				patient: {
+					name: true,
+					phone_number: true,
+					email: true,
+				},
 			},
 			order: { appointmentDate: 'ASC' },
 		});

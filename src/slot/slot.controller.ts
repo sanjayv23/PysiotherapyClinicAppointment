@@ -11,6 +11,7 @@ import {
 import { SlotService } from './slot.service';
 import { CreateSlotDto } from './dto/create-slot.dto';
 import { UpdateSlotDto } from './dto/update-slot.dto';
+import  { CreateBulkSlotsDto } from './dto/create-bulk-slots.dto';
 
 @Controller('slot')
 export class SlotController {
@@ -25,11 +26,22 @@ export class SlotController {
 	async findAll() {
 		return this.slotService.findAll();
 	}
-  
-    @Get('by-date')
-    async findByDate(@Query('date') date: string) {
-      return this.slotService.findByDate(date);
-    }
+	// Create multiple slots in bulk
+	@Post('bulk-update')
+	async createBulk(@Body() createBulkSlotsDto: CreateBulkSlotsDto) {
+		console.log("cr",createBulkSlotsDto)
+		return await this.slotService.createBulk(createBulkSlotsDto);
+	}
+
+	@Get('getUpcomingSlots')
+	async getUpcomingSlots() {
+		return this.slotService.getUpcomingSlots();
+	}
+
+	@Get('by-date')
+	async findByDate(@Query('date') date: string) {
+		return this.slotService.findByDate(date);
+	}
 
 	@Get(':id')
 	async findOne(@Param('id') id: string) {

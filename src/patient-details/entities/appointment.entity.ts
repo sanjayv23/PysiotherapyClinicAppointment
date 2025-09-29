@@ -13,25 +13,26 @@ import {
 
 import { User } from '../../user/entities/user.entity';
 import { Slot } from 'src/slot/entities/slot.entity';
+import { PatientEntity } from './patient-data.entity';
 @Entity()
-@Unique(['user', 'appointmentDate'])
+// @Unique(['user', 'appointmentDate'])
 export class AppointmentEntity {
 	@PrimaryGeneratedColumn('uuid')
 	appointment_id: string;
 
-	// @ManyToOne(() => PatientEntity, (patient) => patient.appointments, {
-	// 	eager: true,
-	// })
-	// patient: PatientEntity;
+	@ManyToOne(() => PatientEntity, (patient) => patient.appointments, {
+		eager: true,
+	})
+	patient: PatientEntity;
 
-	@Column()
-	name:string
+	// @Column()
+	// name:string
 
-	@Column()
-	phoneNumber: string
+	// @Column()
+	// phoneNumber: string
 
-	@Column()
-	email:string
+	// @Column()
+	// email:string
 
 	@Column()
 	concerns: string;
