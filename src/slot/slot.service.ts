@@ -35,7 +35,7 @@ export class SlotService {
 	findOne(id: number) {
 		return this.slotsRepository.findOneBy({ id });
 	}
-findByDate(targetDate: string) {
+	findByDate(targetDate: string) {
 		const startOfDay = new Date(`${targetDate}T00:00:00.000Z`);
 		const endOfDay = new Date(`${targetDate}T23:59:59.999Z`);
 
