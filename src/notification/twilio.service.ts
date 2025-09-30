@@ -18,8 +18,8 @@ export class TwilioService {
     try {
       // Try WhatsApp first
       await this.client.messages.create({
-         from: 'whatsapp:+14155238886',// Twilio sandbox or purchased WA number
-        to: `whatsapp:${to}`,
+         from: `whatsapp:${process.env.TWILIO_WHATSAPP_NUMBER}`,// Twilio sandbox or purchased WA number
+        to: `whatsapp:+91${to}`,
         body: message,
       });
       console.log('WhatsApp sent!');

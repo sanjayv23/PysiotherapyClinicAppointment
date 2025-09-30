@@ -14,6 +14,7 @@ import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
 import { Slot } from 'src/slot/entities/slot.entity';
 import { LoggerService } from 'src/logging/logger.service';
 import dayjs from 'dayjs';
+import { ConfigService } from '@nestjs/config';
 @Injectable()
 export class PatientDetailsService {
 	constructor(
@@ -25,29 +26,19 @@ export class PatientDetailsService {
 		private slotRepo: Repository<Slot>,
 		private entityManager: EntityManager,
 		private readonly loggerService: LoggerService,
+		private readonly configService: ConfigService,
 	) {}
 	/** Get all patients */
 	async findAll() {
-		this.loggerService.logBusinessEvent(
-			'Fetch all patients initiated',
-			'Patient',
-			'all',
-		);
-
+		this.loggerService.logBusinessEvent('Fetch all patients initiated', 'Patient', 'all');
+		const limit = this.configService.getOrThrow('PATIENT_LIMIT');
 		try {
-			const patients = await this.patientRepo.find({
-				relations: ['appointments'],
+			const patients = await this.patientRepo.find({ relations: ['appointments'] ,take:limit});
+			
+			this.loggerService.logBusinessEvent('All patients fetched successfully', 'Patient', 'all', {
+				count: patients.length,
 			});
-
-			this.loggerService.logBusinessEvent(
-				'All patients fetched successfully',
-				'Patient',
-				'all',
-				{
-					count: patients.length,
-				},
-			);
-
+			
 			return patients;
 		} catch (error) {
 			this.loggerService.logError('Failed to fetch patients', {
@@ -120,7 +111,7 @@ export class PatientDetailsService {
 							additional_notes: data.additional_notes,
 							appointmentDate: new Date(data.appointmentDate),
 							slot: targetSlot, // <-- Link the entire slot entity
-							status: userType === 'new_user' ? 'submited' : 'booked',
+							status: userType === 'new_user' ? 'submitted' : 'booked',
 							payment: 'UNPAID',
 							user: { id: userId },
 						},

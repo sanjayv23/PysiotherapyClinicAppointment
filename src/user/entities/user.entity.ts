@@ -51,6 +51,7 @@ export class User {
 
 	@Column({ type: 'date', nullable: true })
 	@IsOptional()
+	
 	bdDate: Date;
 
 	@Column({ nullable: true })

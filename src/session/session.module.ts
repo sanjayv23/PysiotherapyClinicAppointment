@@ -16,7 +16,7 @@ import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 			useFactory: async (configService: ConfigService) => ({
 				secret: configService.get<string>('JWT_SECRET') || 'your-secret-key',
 				signOptions: {
-					expiresIn: '24h',
+					expiresIn: configService.getOrThrow('JWT_EXPIRES_IN') || '24h',
 				},
 			}),
 			inject: [ConfigService],

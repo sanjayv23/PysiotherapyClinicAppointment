@@ -39,8 +39,8 @@ export class AppointmentEntity {
 	@Column()
 	additional_notes: string;
 
-	@Column({ default: 'submited' })
-	status: 'submited' | 'approved' | 'booked' | 'completed';
+	@Column({ default: 'submitted' })
+	status: 'submitted' | 'approved' | 'booked' | 'completed' | 'cancelled';
 
 	@Column({ default: 'UNPAID' })
 	payment: 'PAID' | 'UNPAID';

@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 import { OtpService } from './otp.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Otp } from './entities/otp.entity';
-import { SmsModule } from 'src/sms/sms.module';
+import { NotificationModule } from 'src/notification/notification.module';
 
 @Module({
-	imports: [TypeOrmModule.forFeature([Otp]), SmsModule],
+	imports: [TypeOrmModule.forFeature([Otp]), NotificationModule],
 	providers: [OtpService],
 	exports: [OtpService],
 })
