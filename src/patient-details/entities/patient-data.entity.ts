@@ -65,8 +65,8 @@ export class PatientEntity {
 	@Column()
 	email: string;
 
-	// @OneToMany(() => AppointmentEntity, (appointment) => appointment.patient)
-	// appointments: AppointmentEntity[];
+	@OneToMany(() => AppointmentEntity, (appointment) => appointment.patient)
+	appointments: AppointmentEntity[];
 
 	@CreateDateColumn()
 	createdAt: Date;

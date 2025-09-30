@@ -8,7 +8,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { PatientEntity } from 'src/patient-details/entities/patient-data.entity';
 import { AppointmentEntity } from './entities/appointment.entity';
-import { Repository, Between, EntityManager, Brackets } from 'typeorm';
+import { Repository, Between, EntityManager, Brackets ,Not, MoreThan} from 'typeorm';
 import type { CreatePatientInfoDto } from './dto/create-patient-info.dto';
 import { UpdatePatientDTOByAdmin } from './dto/admin/updatePatientDTO';
 import { Slot } from 'src/slot/entities/slot.entity';
