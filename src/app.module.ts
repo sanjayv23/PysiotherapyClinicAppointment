@@ -32,6 +32,7 @@ import { LoggingModule } from './logging/logging.module';
 import { TestimonialModule } from './testimonial/testimonial.module';
 import { ReviewModule } from './review/review.module';
 import { AnnouncementModule } from './announcement/announcement.module';
+import { ReminderModule } from './reminder/reminder.module';
 
 @Module({
 	imports: [
@@ -53,6 +54,7 @@ PatientDetailsModule,
 		AnnouncementModule,
 		ReviewModule,
 		TestimonialModule,
+		ReminderModule,
 		ThrottlerModule.forRoot([
 			{
 				ttl: 60,
